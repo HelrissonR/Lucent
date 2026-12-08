@@ -55,6 +55,9 @@ static CURRENT_MODE: AtomicI64 = AtomicI64::new(0);
 static QUITTING: AtomicBool = AtomicBool::new(false);
 
 fn state_file() -> Option<PathBuf> {
+    #[cfg(feature = "isolated-test")]
+    { return Some(crate::storage::db::data_dir().join("taskbar_state.json")); }
+    #[cfg(not(feature = "isolated-test"))]
     std::env::var_os("APPDATA").map(|appdata| PathBuf::from(appdata).join("lucent").join("taskbar_state.json"))
 }
 

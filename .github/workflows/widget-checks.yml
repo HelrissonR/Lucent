@@ -36,3 +36,17 @@ jobs:
       - name: Compile Windows Tauri executable without packaging or release
         if: ${{ !cancelled() }}
         run: npm run tauri -- build --no-bundle
+
+      - name: Test isolated profile guards
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib --locked --features isolated-test test_profile
+      - name: Compile isolated test executable
+        run: npm run tauri -- build --no-bundle --features isolated-test --config ../scripts/widget-test.tauri.json
+      - name: Package portable widget test
+        run: python scripts/package-widget-test.py src-tauri/target/release/lucent.exe widget-test-package
+      - name: Save test package (no release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lucent-Teste-Widgets
+          path: widget-test-package/Lucent-Teste-Widgets.zip
+          retention-days: 14
+          if-no-files-found: error

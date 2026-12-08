@@ -62,6 +62,9 @@ pub fn acquire_single_instance() -> Option<SingleInstanceGuard> {
 /// a dock that disappears can then be told apart from a crash, a quit command or a session end.
 pub fn exit_log(reason: &str) {
     use std::io::Write;
+    #[cfg(feature = "isolated-test")]
+    let dir = crate::storage::db::data_dir();
+    #[cfg(not(feature = "isolated-test"))]
     let Some(dir) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("lucent")) else { return };
     let path = dir.join("exit.log");
     if std::fs::metadata(&path).map(|m| m.len() > 64 * 1024).unwrap_or(false) {

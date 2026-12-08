@@ -42,6 +42,8 @@ pub fn get_settings(state: State<'_, AppState>) -> Settings {
 /// Replace the settings document and apply every side effect of what changed.
 #[tauri::command]
 pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings: Settings) -> Result<Settings, String> {
+    #[cfg(feature = "isolated-test")]
+    { settings.launch_at_login = false; }
     settings.cap_custom_css();
     let previous = state.settings.read().clone();
     settings.save(&state.db)?;
@@ -64,7 +66,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings:
     if previous.search_hotkey != settings.search_hotkey {
         crate::win32::sentinel::set_search_hotkey(settings.search_hotkey);
     }
-    if previous.launch_at_login != settings.launch_at_login {
+    if previous.launch_at_login != settings.launch_at_login && !cfg!(feature = "isolated-test") {
         crate::win32::set_launch_at_login(settings.launch_at_login)?;
     }
     if previous.theme != settings.theme {

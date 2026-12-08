@@ -7,6 +7,8 @@ mod lru;
 mod providers;
 mod storage;
 mod updater;
+#[cfg(feature = "isolated-test")]
+mod test_profile;
 mod win32;
 
 use parking_lot::RwLock;
@@ -122,6 +124,8 @@ pub fn refresh_tray_language(app: &AppHandle, language: &str) {
 }
 
 pub fn run() {
+    #[cfg(feature = "isolated-test")]
+    if !test_profile::valid_environment() { return; }
     diagnostics::mark_start();
     // A `tauri dev` build loads its pages from the Vite server. Relaunched without it (Windows
     // restoring apps at sign-in), every overlay would show a full-size "can't reach this page".
@@ -141,6 +145,7 @@ pub fn run() {
         return;
     };
     // Before anything below opens %APPDATA%\lucent (taskbar state, db) or creates the WebView2 profile.
+    #[cfg(not(feature = "isolated-test"))]
     storage::db::migrate_legacy_data();
 
     win32::install_crash_guards();
@@ -164,7 +169,7 @@ pub fn run() {
     // start, so a moved or renamed copy (lucent.exe -> Lucent.exe) keeps launching with Windows.
     // Builds run from cargo's `target\` (dev, e2e) never register implicitly; the Settings toggle still does.
     let build_output = std::env::current_exe().map(|p| p.components().any(|c| c.as_os_str().eq_ignore_ascii_case("target") || c.as_os_str().eq_ignore_ascii_case("debug"))).unwrap_or(true);
-    if settings.launch_at_login && !build_output {
+    if settings.launch_at_login && !build_output && !cfg!(feature = "isolated-test") {
         let _ = win32::set_launch_at_login(true);
     }
 

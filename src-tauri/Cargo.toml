@@ -55,6 +55,8 @@ strip = true
 # `cargo build --release` must embed the frontend (custom protocol) rather than expect the Vite dev
 # server. `tauri dev` runs with --no-default-features, so development still gets hot reload.
 default = ["custom-protocol"]
+# Explicitly opt-in portable test build: isolated data, no autostart or self-install.
+isolated-test = []
 custom-protocol = ["tauri/custom-protocol"]
 
 # The genie draws every frame on the CPU: unoptimized it took 13 ms a frame (240 Hz needs 4.2), so even
