@@ -82,5 +82,4 @@ function RemoteWidget({ span, preview, camera }: WidgetProps & { camera: boolean
   </>;
 }
 
-export const NewsWidget = (props: WidgetProps) => <RemoteWidget {...props} camera={false} />;
 export const IpCameraWidget = (props: WidgetProps) => <RemoteWidget {...props} camera />;

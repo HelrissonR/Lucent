@@ -1,13 +1,27 @@
 import type { Dictionary } from "../translations";
 
 export const pt: Dictionary = {
+  "news.topicLabel": "Tema das notícias",
+  "news.topic.all": "Todos os seis temas",
+  "news.topic.technology": "Tecnologia",
+  "news.topic.concursos": "Concursos",
+  "news.topic.ai": "Inteligência artificial",
+  "news.topic.cars": "Carros",
+  "news.topic.motorcycles": "Motos",
+  "news.topic.streaming": "Cinema e streaming",
+  "news.topic.custom": "JSON Feed personalizado",
+  "news.manualHint": "Escolha um tema e clique em Atualizar. Sem busca automática. O tema escolhido fica salvo.",
+  "news.partial": "Não foi possível carregar {count} fonte(s). Exibindo as manchetes disponíveis.",
+  "news.failed": "Não foi possível carregar as fontes selecionadas. Tente novamente mais tarde.",
+  "news.editalHint": "Para concursos, confirme prazos e requisitos no edital oficial.",
+
 
   "widget.refresh": "Atualizar",
   "storage.unavailable": "Informações do disco indisponíveis",
   "storage.used": "{used} usados · {percent}%",
   "storage.low": "Pouco espaço em disco",
   "widget.news.name": "Notícias",
-  "widget.news.desc": "Manchetes de um JSON Feed HTTPS carregado manualmente",
+  "widget.news.desc": "Notícias manuais de tecnologia, concursos, IA, carros, motos e streaming",
   "widget.ip-camera.name": "Captura de câmera IP",
   "widget.ip-camera.desc": "Carregue manualmente uma captura JPEG ou PNG por HTTPS sem credenciais",
   "remote.endpoint": "Endereço HTTPS",

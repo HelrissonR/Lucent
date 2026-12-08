@@ -159,6 +159,7 @@ export const ipc = {
   systemDetails: () => invoke<SystemDetails>("system_details"),
   /** On-demand TCP connection latency; not polled in the background. */
   networkLatency: () => invoke<number>("network_latency"),
+  newsFeed: (source: string) => invoke<string>("news_feed", { source }),
   clearRam: () => invoke<number>("clear_ram"),
   micState: () => invoke<MicState>("mic_state"),
   micSetMute: (muted: boolean) => invoke<MicState>("mic_set_mute", { muted }),

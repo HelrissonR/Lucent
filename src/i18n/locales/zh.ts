@@ -1,6 +1,20 @@
 import type { Dictionary } from "../translations";
 
 export const zh: Dictionary = {
+  "news.topicLabel": "News topic",
+  "news.topic.all": "All six topics",
+  "news.topic.technology": "Technology",
+  "news.topic.concursos": "Public job exams",
+  "news.topic.ai": "Artificial intelligence",
+  "news.topic.cars": "Cars",
+  "news.topic.motorcycles": "Motorcycles",
+  "news.topic.streaming": "Cinema and streaming",
+  "news.topic.custom": "Custom JSON Feed",
+  "news.manualHint": "Choose a topic and press Refresh. No automatic polling. Your topic choice is remembered.",
+  "news.partial": "{count} source(s) could not load. Showing the available headlines.",
+  "news.failed": "Could not load the selected source(s). Try again later.",
+  "news.editalHint": "For job exams, confirm deadlines and requirements in the official notice.",
+
   "network.testLatency": "Test latency",
   "network.testingLatency": "Testing…",
   "network.retryLatency": "Retry test",
@@ -12,7 +26,7 @@ export const zh: Dictionary = {
   "storage.used": "{used} used · {percent}%",
   "storage.low": "Low disk space",
   "widget.news.name": "News",
-  "widget.news.desc": "Headlines from a manually loaded HTTPS JSON Feed",
+  "widget.news.desc": "Manual news: technology, exams, AI, cars, motorcycles and streaming",
   "widget.ip-camera.name": "IP camera snapshot",
   "widget.ip-camera.desc": "Manually load a credential-free HTTPS JPEG or PNG snapshot",
   "remote.endpoint": "HTTPS endpoint",

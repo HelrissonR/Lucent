@@ -1519,3 +1519,13 @@ mod upgrade_tests {
         assert_eq!(recipe_file_name(&"x".repeat(80)).chars().count(), 60);
     }
 }
+
+
+/// Fixed public RSS sources, requested manually by the News widget.
+#[tauri::command]
+pub async fn news_feed(state: State<'_, AppState>, source: String) -> Result<String, String> {
+    if state.settings.read().disabled_modules.iter().any(|id| id == "news") {
+        return Err("News module is disabled".into());
+    }
+    crate::providers::news::fetch(&source).await
+}

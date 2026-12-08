@@ -10,7 +10,7 @@ Verifique:
 - Storage: compare livre/total com o Explorador. Abra o monitor para conferir as unidades fixas.
 - Busca: pesquise um app instalado, altere rapidamente o texto, apague, acrescente espacos e abra o resultado. Confira tambem um caminho de pasta.
 - Dispositivos: confira Wi-Fi/Bluetooth. Alterar radios interrompe conexoes reais. Ejete somente uma unidade USB descartavel e sem arquivos abertos.
-- Noticias: use JSON Feed 1/1.1 HTTPS sem credenciais/parametros, com CORS permitido; clique Atualizar. RSS/Atom nao e suportado.
+- Noticias: escolha Todos os seis temas e clique Atualizar. Tecnologia (Tecnoblog), Concursos (Noticias Concursos), IA (Olhar Digital), Carros (Motor1 Brasil), Motos (Motonline), Cinema e streaming (Olhar Digital). O tema escolhido fica salvo. A opcao JSON Feed personalizado continua disponivel; exige HTTPS/CORS. Os feeds de temas sao carregados diretamente pelo Lucent, manualmente, sem depender de CORS. Fontes podem ficar temporariamente indisponiveis; o widget mostra os resultados das demais. Confira sempre o edital oficial de concursos.
 - Camera: use uma captura JPEG/PNG HTTPS com certificado valido e CORS, sem credenciais. Sem RTSP/ONVIF, audio, PTZ ou video ao vivo. Nao desative autenticacao nem exponha a camera publicamente para fazer o teste.
 - Remova e adicione widgets; reinicie pelo iniciador e confirme que o layout de teste foi preservado.
 

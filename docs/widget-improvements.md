@@ -9,7 +9,19 @@ Uses existing Windows telemetry (`GetDiskFreeSpaceExW`) and the existing fixed-d
 Search invalidates stale results on edits, clearing, dismissal and unmount, including whitespace-only edits. Native launch/path validation and destructive-action confirmations remain in place. Radio and USB actions share a synchronous lock between mounted consumers in the same WebView; the existing backend remains authoritative across separate windows. Controls show busy state. USB adds manual refresh and clears recovered errors; preview mode cannot eject devices.
 
 ## Optional News
-`news` is in the existing Social category, with 1x1/2x1/3x1 sizes. Enter a HTTPS JSON Feed 1 or 1.1 URL and click Refresh. It shows at most 20 plain-text headlines, with validated HTTPS article links. Requires a provider that permits cross-origin requests from the app. RSS/Atom XML and authenticated feeds are not supported. No provider is selected or contacted by default.
+`news` remains in Social with 1x1/2x1/3x1 sizes. The default "All six topics" mixes technology, public job exams, AI, cars, motorcycles and cinema/streaming. Choose a single topic or all, then press Refresh; the topic preference is saved per widget instance. Source names and publication dates are displayed. Up to 20 deduplicated headlines are interleaved across selected sources, so a busy technology feed cannot displace the others. Failures are partial and visible.
+
+Verified public feeds (2026-12-08):
+- Technology: https://tecnoblog.net/feed/
+- Concursos: https://noticiasconcursos.com.br/concursos-publicos/feed/
+- AI: https://olhardigital.com.br/editorias/inteligencia-artificial/feed/
+- Cars: https://motor1.uol.com.br/rss/news/all/
+- Motorcycles: https://motonline.com.br/noticia/feed/
+- Cinema/streaming: https://olhardigital.com.br/editorias/cinema-e-streaming/feed/
+
+Native requests accept fixed source IDs only, never caller-provided URLs. HTTPS certificate verification stays enabled, redirects/cookies/credentials are not used, requests time out in 8 seconds and decoded bodies are bounded to 2 MiB while reading. XML is parsed inertly, rejects DTD/entity declarations, extracts only plain title/date/HTTPS link and never renders feed HTML. No new runtime dependencies or Tauri capabilities; @xmldom/xmldom is a development-only parser test dependency. The disabled News module refuses native fetches. Closing/changing topics invalidates replies; already started native requests may finish within the 8-second bound. There is no background polling.
+
+Custom JSON Feed 1/1.1 remains available with the prior direct-WebView HTTPS/CORS requirements and 512 KiB cap; its endpoint remains session-only. The built-in feeds require no CORS permission or external conversion proxy. Concurso headlines are discovery: deadlines and requirements must be confirmed in the official notice.
 
 ## Optional IP camera snapshot
 `ip-camera` is in Media, with 1x1/2x1 sizes. This is a manual still-image viewer, not a live-video implementation. It requires a credential-free HTTPS JPEG/PNG endpoint with a valid trusted certificate and CORS enabled. Images are labelled with the last manual retrieval time.
@@ -45,3 +57,9 @@ Run 47957846408 compiled the Rust library and ran 237 tests: 224 passed, 1 faile
 
 ## Portable real-test delivery
 A separate opt-in `isolated-test` build is packaged as a GitHub Actions artifact, not a release. It requires the supplied launcher, uses a separate SQLite/media/log/state root, skips legacy migration, disables login registration and self-update installation, and uses WebView identifier `com.helrissonr.lucent.widgettest`. Original APPDATA/LOCALAPPDATA remain intact for real installed-app search. The seed profile uses Portuguese, native taskbar and top position. Close the installed Lucent normally before testing; the launcher never stops it. New widgets stay optional in the catalog. The batch launcher avoids requiring changes to PowerShell execution policy. See the included LEIA-ME for exact test steps and storage locations.
+
+
+### News topic validation
+All six verified source responses were parsed with the actual frontend parser using a local DOM implementation: 50 technology, 10 concursos, 10 AI, 20 cars, 10 motorcycle and 10 streaming entries; every parsed entry had a valid publication date. Round-robin merging produced 20 headlines. Node tests cover RSS/Atom, CDATA/entities, dates, invalid XML, DTD rejection, unsafe links, limits and deduplication. Browser visual validation of this extension was not performed because browser access was declined; no alternate browser route was attempted. Windows CI and updated test artifact status are recorded in PR #1.
+
+Deterministic News component lifecycle checks additionally cover manual-only loading, all-six selection, stale replies after topic changes/close, partial failure, retry and preview-mode refusal. These use hook/IPC mocks and are not a visual browser test.

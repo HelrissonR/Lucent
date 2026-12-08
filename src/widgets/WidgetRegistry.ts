@@ -51,7 +51,8 @@ import type { I18n } from "../i18n";
 import { smartFilter } from "../lib/smartSearch";
 import type { Capability, LayoutItem, Span, WidgetCategory, WidgetDefinition } from "../types/lucent";
 import { ChatGptWidget, ClaudeWidget, DeepSeekWidget, GeminiWidget, GlmWidget, GrokWidget } from "./AiUsageWidgets";
-import { NewsWidget, IpCameraWidget } from "./RemoteWidgets";
+import { IpCameraWidget } from "./RemoteWidgets";
+import { NewsWidget } from "./NewsWidget";
 import { CalendarWidget } from "./CalendarWidget";
 import { ApiCounterWidget, GithubWidget, LeetcodeWidget } from "./DevWidgets";
 import { MediaController } from "./MediaController";
@@ -135,7 +136,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
 };
 
 const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
-  { id: "news", name: "News", description: "Manually loaded HTTPS JSON Feed headlines", category: "Social", sizes: S123, defaultSize: "2x1", icon: Newspaper, keywords: ["news", "feed", "noticias"], component: NewsWidget },
+  { id: "news", name: "News", description: "Manual headlines for technology, exams, AI, cars, motorcycles and streaming", category: "Social", sizes: S123, defaultSize: "2x1", icon: Newspaper, keywords: ["news", "feed", "noticias"], component: NewsWidget },
   { id: "ip-camera", name: "IP camera snapshot", description: "Manual HTTPS JPEG/PNG snapshot", category: "Media", sizes: S12, defaultSize: "2x1", icon: Camera, keywords: ["camera", "snapshot", "ip"], component: IpCameraWidget },
   { id: "apps", name: "Pinned & Running Apps", description: "Taskbar pins and open windows with focus dots", category: "Apps", sizes: ["auto"], defaultSize: "auto", icon: AppWindow, keywords: ["taskbar", "windows", "launcher", "pinned"], component: PinnedRunningApps },
 
