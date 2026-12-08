@@ -334,7 +334,22 @@ function ClearRamButton() {
 function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; open: boolean }) {
   const { t } = useI18n();
   const details = useSystemDetails(open);
+  const [latencyMs, setLatencyMs] = useState<number | null>(null);
+  const [latencyState, setLatencyState] = useState<"idle" | "checking" | "failed">("idle");
   const last = history[history.length - 1];
+  const testLatency = () => {
+    if (latencyState === "checking") return;
+    setLatencyState("checking");
+    void ipc.networkLatency()
+      .then((value) => {
+        setLatencyMs(value);
+        setLatencyState("idle");
+      })
+      .catch(() => {
+        setLatencyMs(null);
+        setLatencyState("failed");
+      });
+  };
   if (!last) return <div className="py-6 text-center text-[12px] lb-muted">{t("common.loading")}</div>;
   const series = (f: (s: TelemetrySample) => number | null) => history.map(f).filter((v): v is number => v !== null);
   const cores = details?.cores ?? [];
@@ -387,6 +402,20 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
           <div className="mt-1.5 flex items-center gap-2 text-[10.5px] tabular-nums">
             <span className="flex items-center gap-0.5" style={{ color: "var(--lb-green)" }}><ArrowDown size={10} strokeWidth={2.6} />{formatBytesPerSecond(last.netDownBps)}</span>
             <span className="flex items-center gap-0.5" style={{ color: "var(--lb-accent)" }}><ArrowUp size={10} strokeWidth={2.6} />{formatBytesPerSecond(last.netUpBps)}</span>
+          </div>
+          <div className="mt-1.5 flex items-center justify-between gap-2">
+            <span className="min-w-0 truncate text-[10px] tabular-nums lb-faint" aria-live="polite">
+              {latencyMs !== null ? t("network.latencyMs", { ms: latencyMs }) : latencyState === "failed" ? t("network.latencyFailed") : ""}
+            </span>
+            <button
+              type="button"
+              disabled={latencyState === "checking"}
+              onClick={testLatency}
+              className="shrink-0 rounded-[6px] border-none px-1.5 py-1 text-[10px] font-semibold disabled:opacity-60"
+              style={{ background: "var(--lb-track)", color: "var(--lb-text)" }}
+            >
+              {latencyState === "checking" ? t("network.testingLatency") : latencyState === "failed" ? t("network.retryLatency") : t("network.testLatency")}
+            </button>
           </div>
         </MonitorBlock>
         <MonitorBlock icon={MemoryStick} color="var(--lb-purple)" title={t("monitor.topApps")} value="" wide>
