@@ -1,6 +1,8 @@
 // Single source of truth for every widget: metadata, allowed spans, category and component.
 
 import {
+  Camera,
+  Newspaper,
   Activity,
   AppWindow,
   BatteryFull,
@@ -49,6 +51,7 @@ import type { I18n } from "../i18n";
 import { smartFilter } from "../lib/smartSearch";
 import type { Capability, LayoutItem, Span, WidgetCategory, WidgetDefinition } from "../types/lucent";
 import { ChatGptWidget, ClaudeWidget, DeepSeekWidget, GeminiWidget, GlmWidget, GrokWidget } from "./AiUsageWidgets";
+import { NewsWidget, IpCameraWidget } from "./RemoteWidgets";
 import { CalendarWidget } from "./CalendarWidget";
 import { ApiCounterWidget, GithubWidget, LeetcodeWidget } from "./DevWidgets";
 import { MediaController } from "./MediaController";
@@ -99,6 +102,8 @@ const S23: Span[] = ["2x1", "3x1"];
 /** What each module reads or changes (Settings › Modules badges). Absent = local display only. */
 const NET: Capability[] = ["network:fetch", "account:token"];
 const CAPABILITIES: Record<string, Capability[]> = {
+  news: ["network:fetch"],
+  "ip-camera": ["network:fetch"],
   apps: ["system:windows", "fs:read"],
   claude: NET, chatgpt: NET, gemini: NET, grok: NET, deepseek: NET, glm: NET,
   "media-frame": ["fs:appdata"],
@@ -130,6 +135,8 @@ const CAPABILITIES: Record<string, Capability[]> = {
 };
 
 const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
+  { id: "news", name: "News", description: "Manually loaded HTTPS JSON Feed headlines", category: "Social", sizes: S123, defaultSize: "2x1", icon: Newspaper, keywords: ["news", "feed", "noticias"], component: NewsWidget },
+  { id: "ip-camera", name: "IP camera snapshot", description: "Manual HTTPS JPEG/PNG snapshot", category: "Media", sizes: S12, defaultSize: "2x1", icon: Camera, keywords: ["camera", "snapshot", "ip"], component: IpCameraWidget },
   { id: "apps", name: "Pinned & Running Apps", description: "Taskbar pins and open windows with focus dots", category: "Apps", sizes: ["auto"], defaultSize: "auto", icon: AppWindow, keywords: ["taskbar", "windows", "launcher", "pinned"], component: PinnedRunningApps },
 
   { id: "claude", name: "Claude", description: "Session, weekly and Opus usage limits", category: "AI", sizes: S123, defaultSize: "2x1", icon: Sparkles, keywords: ["anthropic", "limits", "usage", "opus"], providerId: "claude", component: ClaudeWidget },

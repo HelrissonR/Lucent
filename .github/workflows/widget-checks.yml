@@ -1,0 +1,37 @@
+name: widget checks
+on:
+  push:
+    branches: [feature/widget-improvements]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: github.repository == 'HelrissonR/Lucent'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Widget and existing frontend checks
+        shell: pwsh
+        run: |
+          Get-ChildItem scripts/check-*.mjs | ForEach-Object {
+            node $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Failed: $($_.Name)" }
+          }
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib --locked
+      - name: Compile Windows Tauri executable without packaging or release
+        run: npm run tauri -- build --no-bundle

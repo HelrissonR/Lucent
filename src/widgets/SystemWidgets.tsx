@@ -25,11 +25,13 @@ import {
   WifiOff,
   type LucideIcon,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BluetoothView, WifiView } from "../components/SystemMenu";
 import { Popover, ProgressBar, Sparkline, StableValue, WidgetCard, usageColor } from "../components/ui";
 import { useI18n, type Translate, type TranslationKey } from "../i18n";
 import { formatBytesPerSecond, formatGb, formatPercent } from "../lib/format";
+import { storageUsage } from "../lib/storage";
+import { sharedFlight } from "../lib/widgetRequests";
 import { errorMessage, ipc } from "../lib/ipc";
 import { patchSettings, usePolled, usePreview, useSettings, useTelemetry } from "../lib/hooks";
 import type { KeyboardLayoutEntry, SystemDetails, TelemetrySample, TopProcesses, WidgetProps } from "../types/lucent";
@@ -64,6 +66,8 @@ function TogglePill(props: { icon: LucideIcon; label: string; on: boolean | null
   );
 }
 
+const radioActions = sharedFlight();
+
 export type RadioKey = "wifi" | "bluetooth" | "hotspot";
 
 /** Radio states from telemetry with optimistic toggling (Quick Toggles widget + Windows-button menu). */
@@ -71,7 +75,7 @@ export function useRadios() {
   const telemetry = useTelemetry();
   const { t } = useI18n();
   const preview = usePreview();
-  const [busy, setBusy] = useState<string | null>(null);
+  const busy = useSyncExternalStore(radioActions.subscribe, radioActions.snapshot);
   // Positions set by a click, held until a sample agrees: the backend re-reads radios only every 5th
   // sample (10 s in eco mode), so a fixed 3 s hold bounced the switch back to the old state.
   const [optimistic, setOptimistic] = useState<Partial<Record<RadioKey, { on: boolean; at: number }>>>({});
@@ -93,10 +97,9 @@ export function useRadios() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `radios` is derived from `last`
   }, [last, optimistic]);
 
-  const toggle = async (key: RadioKey) => {
-    if (preview) return;
+  const toggle = (key: RadioKey) => radioActions.run(key, async () => {
+    if (preview || state(key) === null) return;
     const next = !state(key);
-    setBusy(key);
     setOptimistic((o) => ({ ...o, [key]: { on: next, at: Date.now() } }));
     try {
       if (key === "hotspot") await ipc.setHotspot(next);
@@ -104,10 +107,8 @@ export function useRadios() {
     } catch (err) {
       release([key]);
       void ipc.pushToast({ id: `toggle-${key}`, kind: "system", title: t("toggle.failed", { label: t(`toggle.${key}`) }), subtitle: errorMessage(err) });
-    } finally {
-      setBusy(null);
     }
-  };
+  });
 
   return { state, toggle, busy, last };
 }
@@ -131,7 +132,7 @@ export function QuickTogglesWidget({ span }: WidgetProps) {
     setOpen(false);
     void ipc.openTarget(uri).catch(() => undefined);
   };
-  const radio = (key: "wifi" | "bluetooth") => ({ on: state(key), busy: busy === key, onToggle: () => void toggle(key) });
+  const radio = (key: "wifi" | "bluetooth") => ({ on: state(key), busy: busy !== null, onToggle: () => void toggle(key) });
 
   const showLabel = span === "3x1";
   // Network pill: icon + tooltip follow the active connection; the click opens the Wi-Fi list.
@@ -151,13 +152,13 @@ export function QuickTogglesWidget({ span }: WidgetProps) {
         label={network.label}
         title={network.title}
         on={state("wifi")}
-        busy={busy === "wifi"}
+        busy={busy !== null}
         onClick={() => show("wifi")}
         showLabel={showLabel}
         expanded={open && panel === "wifi"}
       />
-      <TogglePill icon={Bluetooth} label={t("toggle.bluetooth")} on={state("bluetooth")} busy={busy === "bluetooth"} onClick={() => show("bluetooth")} showLabel={showLabel} expanded={open && panel === "bluetooth"} />
-      <TogglePill icon={RadioTower} label={t("toggle.hotspot")} on={state("hotspot")} busy={busy === "hotspot"} onClick={() => void toggle("hotspot")} showLabel={showLabel} />
+      <TogglePill icon={Bluetooth} label={t("toggle.bluetooth")} on={state("bluetooth")} busy={busy !== null} onClick={() => show("bluetooth")} showLabel={showLabel} expanded={open && panel === "bluetooth"} />
+      <TogglePill icon={RadioTower} label={t("toggle.hotspot")} on={state("hotspot")} busy={busy !== null} onClick={() => void toggle("hotspot")} showLabel={showLabel} />
       <TogglePill
         icon={Moon}
         label={t("toggle.focus")}
@@ -438,14 +439,15 @@ function SystemMonitorPanel({ history, open }: { history: TelemetrySample[]; ope
         <MonitorBlock icon={HardDrive} color="var(--lb-accent)" title={t("monitor.disks")} value="" wide>
           <ul className="flex flex-col gap-1.5">
             {(details?.drives ?? [{ root: "", freeGb: last.diskFreeGb, totalGb: last.diskTotalGb }]).map((d) => {
-              const used = d.totalGb > 0 ? 100 - (d.freeGb / d.totalGb) * 100 : 0;
+              const usage = storageUsage(d.freeGb, d.totalGb);
+              const used = usage?.percent ?? 0;
               return (
                 <li key={d.root || "system"} className="flex items-center gap-2 text-[11.5px]">
                   <span className="w-[22px] shrink-0 font-semibold">{d.root}</span>
                   <span className="min-w-0 flex-1">
                     <ProgressBar value={used} color={used > 90 ? "var(--lb-red)" : "var(--lb-accent)"} height={4} />
                   </span>
-                  <span className="shrink-0 tabular-nums lb-muted">{t("storage.freeOf", { free: formatGb(d.freeGb), total: formatGb(d.totalGb) })}</span>
+                  <span className="shrink-0 tabular-nums lb-muted">{usage ? t("storage.freeOf", { free: formatGb(d.freeGb), total: formatGb(d.totalGb) }) : t("storage.unavailable")}<br />{usage && t("storage.used", { used: formatGb(usage.used), percent: Math.round(used) })}</span>
                 </li>
               );
             })}
@@ -480,14 +482,16 @@ function HardwareMetricWidget(props: WidgetProps & { metric: keyof typeof METRIC
   );
 
   if (metric === "storage" && last) {
-    const usedPct = last.diskTotalGb > 0 ? 100 - (last.diskFreeGb / last.diskTotalGb) * 100 : 0;
+    const usage = storageUsage(last.diskFreeGb, last.diskTotalGb);
+    const usedPct = usage?.percent ?? 0;
     return (
       <>
-      <WidgetCard span={span} cardRef={cardRef} onClick={toggle} className={toggle ? "cursor-pointer" : ""} title={`${label} · ${t("storage.freeOf", { free: formatGb(last.diskFreeGb), total: formatGb(last.diskTotalGb) })}`}>
+      <WidgetCard span={span} cardRef={cardRef} onClick={toggle} className={toggle ? "cursor-pointer" : ""} title={`${label} · ${usage ? t("storage.freeOf", { free: formatGb(usage.free), total: formatGb(usage.total) }) : t("storage.unavailable")}`}>
         <div className="flex w-full min-w-0 items-center gap-2">
           <Icon size={16} className="shrink-0" style={{ color: spec.color }} />
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate font-semibold tabular-nums">{spec.format(last, t)}</div>
+            <div className="truncate font-semibold tabular-nums">{usage ? spec.format(last, t) : "–"}</div>
+            {span !== "1x1" && <div className="truncate lb-muted" style={{ fontSize: "var(--lb-small)" }}>{!usage ? t("storage.unavailable") : usage.low ? t("storage.low") : t("storage.used", { used: formatGb(usage.used), percent: Math.round(usedPct) })}</div>}
             <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
               <div className="h-full rounded-full" style={{ width: `${usedPct}%`, background: usedPct > 90 ? "var(--lb-red)" : spec.color }} />
             </div>

@@ -40,6 +40,21 @@ export const LANGUAGES: Array<{ id: Lang; label: string; locale: string }> = [
 export const DEFAULT_LANG: Lang = "fr";
 
 const en = {
+  "widget.refresh": "Refresh",
+  "storage.unavailable": "Disk information unavailable",
+  "storage.used": "{used} used · {percent}%",
+  "storage.low": "Low disk space",
+  "widget.news.name": "News",
+  "widget.news.desc": "Headlines from a manually loaded HTTPS JSON Feed",
+  "widget.ip-camera.name": "IP camera snapshot",
+  "widget.ip-camera.desc": "Manually load a credential-free HTTPS JPEG or PNG snapshot",
+  "remote.endpoint": "HTTPS endpoint",
+  "remote.newsHint": "JSON Feed 1 / 1.1 with CORS enabled. Manual refresh only. No credentials or query parameters; address stays in memory.",
+  "remote.cameraHint": "HTTPS JPEG/PNG snapshot with CORS and a valid certificate. Manual capture, no live video, RTSP or authentication. Address stays in memory.",
+  "remote.failed": "Could not load. Check HTTPS, CORS, format and size (feed 512 KiB; image 4 MiB). Credentials, query parameters and redirects are unsupported.",
+  "remote.updated": "Last manual update: {time}",
+  "remote.empty": "No supported headlines in this feed.",
+
   "widget.day-timeline.name": "Day Timeline",
   "widget.day-timeline.desc": "Today's events on a line, with a marker for now",
   "widget.mic.name": "Microphone",
@@ -1077,6 +1092,21 @@ export type TranslationKey = keyof typeof en;
 export type Dictionary = Record<TranslationKey, string>;
 
 const fr: Dictionary = {
+  "widget.refresh": "Refresh",
+  "storage.unavailable": "Disk information unavailable",
+  "storage.used": "{used} used · {percent}%",
+  "storage.low": "Low disk space",
+  "widget.news.name": "News",
+  "widget.news.desc": "Headlines from a manually loaded HTTPS JSON Feed",
+  "widget.ip-camera.name": "IP camera snapshot",
+  "widget.ip-camera.desc": "Manually load a credential-free HTTPS JPEG or PNG snapshot",
+  "remote.endpoint": "HTTPS endpoint",
+  "remote.newsHint": "JSON Feed 1 / 1.1 with CORS enabled. Manual refresh only. No credentials or query parameters; address stays in memory.",
+  "remote.cameraHint": "HTTPS JPEG/PNG snapshot with CORS and a valid certificate. Manual capture, no live video, RTSP or authentication. Address stays in memory.",
+  "remote.failed": "Could not load. Check HTTPS, CORS, format and size (feed 512 KiB; image 4 MiB). Credentials, query parameters and redirects are unsupported.",
+  "remote.updated": "Last manual update: {time}",
+  "remote.empty": "No supported headlines in this feed.",
+
   "widget.day-timeline.name": "Fil de la journée",
   "widget.day-timeline.desc": "Les événements du jour sur une ligne, avec l'heure actuelle",
   "widget.mic.name": "Micro",

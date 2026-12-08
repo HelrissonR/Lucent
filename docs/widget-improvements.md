@@ -1,0 +1,40 @@
+# Widget improvements: support and validation
+
+All changes are on the fork's `feature/widget-improvements` branch. Existing widget IDs, default layouts, storage keys, backend permissions and shell remain unchanged.
+
+## Storage
+Uses existing Windows telemetry (`GetDiskFreeSpaceExW`) and the existing fixed-drive list. Shows free/total, used space/percentage, and low space above 90% usage. Invalid/zero-capacity samples show unavailable instead of a misleading zero. No folder scan, deletion, SMART/health/temperature claims or extra sampler.
+
+## Launcher and devices
+Search invalidates stale results on edits, clearing, dismissal and unmount, including whitespace-only edits. Native launch/path validation and destructive-action confirmations remain in place. Radio and USB actions share a synchronous lock between mounted consumers in the same WebView; the existing backend remains authoritative across separate windows. Controls show busy state. USB adds manual refresh and clears recovered errors; preview mode cannot eject devices.
+
+## Optional News
+`news` is in the existing Social category, with 1x1/2x1/3x1 sizes. Enter a HTTPS JSON Feed 1 or 1.1 URL and click Refresh. It shows at most 20 plain-text headlines, with validated HTTPS article links. Requires a provider that permits cross-origin requests from the app. RSS/Atom XML and authenticated feeds are not supported. No provider is selected or contacted by default.
+
+## Optional IP camera snapshot
+`ip-camera` is in Media, with 1x1/2x1 sizes. This is a manual still-image viewer, not a live-video implementation. It requires a credential-free HTTPS JPEG/PNG endpoint with a valid trusted certificate and CORS enabled. Images are labelled with the last manual retrieval time.
+
+Exact blockers for broader camera support: no camera model or compatible endpoint supplied; no tested hardware; existing architecture has no RTSP decoder/transcoder, ONVIF client or camera credential flow. RTSP, plain HTTP, self-signed certificates, authentication, PTZ, audio and live streaming are unsupported. Do not disable camera authentication or expose a camera publicly to make this widget work. Use only an endpoint already intended to be accessible without credentials in a trusted environment.
+
+## Remote request boundaries
+No credentials/cookies, query strings, URL fragments, redirects, background requests or polling. Addresses are session-only and never persisted. Requests time out after 8 seconds and abort when the flyout closes or widget unmounts. Feed responses are capped while streaming at 512 KiB; images at 4 MiB. Only JPEG/PNG image MIME types are accepted, no remote HTML/iframe/script rendering. Object URLs are revoked on replacement and unmount. Existing Tauri capabilities and CSP are unchanged.
+
+## Localization
+New text is supplied in English and Portuguese. Other dictionaries currently use English for new strings. Also repairs the initial PR's missing latency keys in 11 dictionaries, which previously failed TypeScript compilation.
+
+## Validation (local Windows)
+- All `scripts/check-*.mjs` passed, including new storage/request, remote boundary and Search component lifecycle checks.
+- `npm run build`: passed (TypeScript + Vite).
+- `npm ci --ignore-scripts`: passed using Windows trusted CAs (`NODE_OPTIONS=--use-system-ca`); TLS validation retained.
+- Isolated Rust stable 1.100.1 installed under the task work directory, without changing system PATH.
+- `cargo test --manifest-path src-tauri/Cargo.toml --lib --locked`: blocked downloading crates by Schannel `CRYPT_E_NO_REVOCATION_CHECK`; stopped repeated failures. No Rust test pass claimed.
+- Windows Tauri build and CI results are recorded in PR #1 after execution. No release/package signing or installation is performed.
+- Real device operations and camera/provider interoperability require hardware/configuration and remain unverified.
+
+The new `widget-checks.yml` runs frontend checks, Rust library tests and a Windows Tauri build without packaging. It has read-only repository permissions and no release/upload steps. The existing tag-triggered release workflow is untouched.
+
+### Browser smoke check
+A temporary browser harness with Tauri IPC and network fixtures verified Portuguese Storage rendering, manual News loading, camera PNG decoding and timestamp, and HTTP rejection. This is a frontend smoke test, not real provider/camera or native Windows validation. The harness was removed after testing.
+
+### Local Tauri attempt
+`npm run tauri -- build --no-bundle` with the isolated Rust toolchain and offline mode passed its frontend phase but could not compile native code: `no matching package named base64 found` because crate downloads were blocked. No Windows executable or installer was produced locally.

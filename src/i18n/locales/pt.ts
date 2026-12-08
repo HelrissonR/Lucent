@@ -1,6 +1,22 @@
 import type { Dictionary } from "../translations";
 
 export const pt: Dictionary = {
+
+  "widget.refresh": "Atualizar",
+  "storage.unavailable": "Informações do disco indisponíveis",
+  "storage.used": "{used} usados · {percent}%",
+  "storage.low": "Pouco espaço em disco",
+  "widget.news.name": "Notícias",
+  "widget.news.desc": "Manchetes de um JSON Feed HTTPS carregado manualmente",
+  "widget.ip-camera.name": "Captura de câmera IP",
+  "widget.ip-camera.desc": "Carregue manualmente uma captura JPEG ou PNG por HTTPS sem credenciais",
+  "remote.endpoint": "Endereço HTTPS",
+  "remote.newsHint": "JSON Feed 1 / 1.1 com CORS habilitado. Atualização manual. Sem credenciais ou parâmetros; endereço apenas em memória.",
+  "remote.cameraHint": "Captura JPEG/PNG por HTTPS, com CORS e certificado válido. Captura manual, sem vídeo ao vivo, RTSP ou autenticação. Endereço apenas em memória.",
+  "remote.failed": "Não foi possível carregar. Verifique HTTPS, CORS, formato e tamanho (feed 512 KiB; imagem 4 MiB). Credenciais, parâmetros e redirecionamentos não são suportados.",
+  "remote.updated": "Última atualização manual: {time}",
+  "remote.empty": "Nenhuma manchete compatível neste feed.",
+
   "widget.day-timeline.name": "Linha do dia",
   "widget.day-timeline.desc": "Os eventos de hoje em uma linha, com um marcador do agora",
   "widget.mic.name": "Microfone",
