@@ -157,6 +157,8 @@ export const ipc = {
   clipboardDelete: (id: number) => invoke<ClipItem[]>("clipboard_delete", { id }),
   clipboardClear: () => invoke<ClipItem[]>("clipboard_clear"),
   systemDetails: () => invoke<SystemDetails>("system_details"),
+  /** On-demand TCP connection latency; not polled in the background. */
+  networkLatency: () => invoke<number>("network_latency"),
   clearRam: () => invoke<number>("clear_ram"),
   micState: () => invoke<MicState>("mic_state"),
   micSetMute: (muted: boolean) => invoke<MicState>("mic_set_mute", { muted }),
