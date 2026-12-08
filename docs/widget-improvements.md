@@ -42,3 +42,6 @@ A temporary browser harness with Tauri IPC and network fixtures verified Portugu
 
 ### First Windows CI result
 Run 47957846408 compiled the Rust library and ran 237 tests: 224 passed, 1 failed, 12 ignored. The pre-existing live Control Panel probe failed because the hosted Windows Server AppsFolder did not expose that desktop item. It is now explicitly ignored as a desktop integration probe, with a deterministic localized-name ranking test added. The Tauri build step runs even if tests fail, so build and test outcomes stay separately visible. Native desktop integration remains unverified.
+
+## Portable real-test delivery
+A separate opt-in `isolated-test` build is packaged as a GitHub Actions artifact, not a release. It requires the supplied launcher, uses a separate SQLite/media/log/state root, skips legacy migration, disables login registration and self-update installation, and uses WebView identifier `com.helrissonr.lucent.widgettest`. Original APPDATA/LOCALAPPDATA remain intact for real installed-app search. The seed profile uses Portuguese, native taskbar and top position. Close the installed Lucent normally before testing; the launcher never stops it. New widgets stay optional in the catalog. The batch launcher avoids requiring changes to PowerShell execution policy. See the included LEIA-ME for exact test steps and storage locations.
