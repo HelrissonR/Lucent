@@ -20,6 +20,9 @@ import {
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { OrganizationPanel } from "./OrganizationPanel";
+import { reorderVisible } from "../lib/dockApps";
+import { groupsOf } from "../lib/organization";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { LiquidGlassCanvas } from "./LiquidGlassCanvas";
 import { WindowsButton } from "./SystemMenu";
@@ -32,7 +35,7 @@ import { LANGUAGES, useI18n } from "../i18n";
 import { pushDragCapture, useHitRegion } from "../lib/hitRegions";
 import { GLASS_BULGE, MAG_HEADROOM, attachMagnifier } from "../lib/magnify";
 import { patchSettings, useSettings } from "../lib/hooks";
-import { broadcast, ipc, isExtraDock, subscribe, type HitRect } from "../lib/ipc";
+import { broadcast, ipc, isExtraDock, subscribe, acquireWinKey, type HitRect } from "../lib/ipc";
 import { setMiniPlayerSpot } from "../widgets/MediaController";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { clamp } from "../lib/format";
@@ -47,6 +50,7 @@ const SPRING = "transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1.15)";
 type Drag =
   | {
       kind: "reorder";
+      ids: string[];
       id: string;
       from: number;
       to: number;
@@ -140,6 +144,12 @@ export function DockContainer() {
   const full = !vertical && (settings?.fullWidth ?? false);
   const edgeGap = useHub((s) => s.dockLayout?.edgeMargin) ?? (full ? 0 : settings?.dockOffset ?? 10);
   const [layout, setLayout] = useState<LayoutItem[] | null>(null);
+  const [organize, setOrganize] = useState(false);
+  useEffect(() => {
+    const show = () => setOrganize(true);
+    window.addEventListener("lucent:organize", show);
+    return () => window.removeEventListener("lucent:organize", show);
+  }, []);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [instant, setInstant] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; instanceId: string | null } | null>(null);
@@ -150,7 +160,15 @@ export function DockContainer() {
   // Alt+Space on a dock with no Search widget shown: the search opens as a palette over the bar.
   const [searchPalette, setSearchPalette] = useState(false);
   const hasSearch = useRef(false);
-  hasSearch.current = !!layout?.some((i) => i.widgetId === "search") && !settings?.disabledModules?.includes("search");
+  const reachableGroups = settings?.disabledModules?.includes("collection") ? [] : groupsOf(settings?.dockGroups).filter((g) => layout?.some((item) => item.widgetId === "collection" && item.collectionId === g.id)).map((g) => g.id);
+  hasSearch.current = !!layout?.some((i) => i.widgetId === "search" && !reachableGroups.includes(i.groupId ?? "")) && !settings?.disabledModules?.includes("search");
+  const groupedSearch = !!layout?.some((i) => i.widgetId === "search" && reachableGroups.includes(i.groupId ?? "")) && !hasSearch.current && !settings?.disabledModules?.includes("search");
+  useEffect(() => {
+    if (isExtraDock || !groupedSearch || !settings?.winKeySearch || settings.winKeyMenu) return;
+    const release = acquireWinKey();
+    const off = subscribe("winkey:press", () => setSearchPalette(true));
+    return () => { off(); release(); };
+  }, [groupedSearch, settings?.winKeySearch, settings?.winKeyMenu]);
   useEffect(
     () =>
       subscribe("search:summon", (label) => {
@@ -267,6 +285,16 @@ export function DockContainer() {
     setLayout(next);
     void ipc.saveLayout(next);
   }, []);
+
+  useEffect(() => {
+    const ensure = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (!groupsOf(settings?.dockGroups).some((g) => g.id === id) || layout?.some((item) => item.widgetId === "collection" && item.collectionId === id)) return;
+      persist([...(layout ?? []), { instanceId: `collection-${id}`, widgetId: "collection", collectionId: id, span: "2x1" }]);
+    };
+    window.addEventListener("lucent:ensure-collection", ensure);
+    return () => window.removeEventListener("lucent:ensure-collection", ensure);
+  }, [layout, settings?.dockGroups, persist]);
 
   // ------------------------------------------------------------ liquid glass capture rect
 
@@ -405,9 +433,11 @@ export function DockContainer() {
       if (tearable && p.itemId) {
         setDrag({ kind: "tear", id: p.itemId, dx, dy, x: e.clientX, y: e.clientY });
       } else if (horizontal && p.itemId) {
-        const rects = layout.map((it) => itemRefs.current.get(it.instanceId)?.getBoundingClientRect() ?? new DOMRect());
-        const from = layout.findIndex((it) => it.instanceId === p.itemId);
-        setDrag({ kind: "reorder", id: p.itemId, from, to: from, dx, rects, settling: false });
+        const visible = layout.filter((it) => itemRefs.current.get(it.instanceId)?.isConnected);
+        const rects = visible.map((it) => itemRefs.current.get(it.instanceId)!.getBoundingClientRect());
+        const from = visible.findIndex((it) => it.instanceId === p.itemId);
+        if (from < 0) { p.release?.(); pending.current = null; return; }
+        setDrag({ kind: "reorder", ids: visible.map((it) => it.instanceId), id: p.itemId, from, to: from, dx, rects, settling: false });
       } else if (vertical) {
         setDrag({ kind: "snap", dy, screenY: e.screenY });
       } else {
@@ -474,9 +504,9 @@ export function DockContainer() {
       const finalLeft = to === from ? rects[from].left : rightward ? rects[to].right - width : rects[to].left;
       setDrag({ ...current, dx: finalLeft - rects[from].left, settling: true });
       window.setTimeout(() => {
-        const next = [...layout];
-        const [moved] = next.splice(from, 1);
-        next.splice(to, 0, moved);
+        const ids = reorderVisible(layout.map((item) => item.instanceId), current.ids, from, to);
+        const byId = new Map(layout.map((item) => [item.instanceId, item]));
+        const next = ids.map((id) => byId.get(id)!);
         setInstant(true);
         setDrag(null);
         if (from !== to) persist(next);
@@ -503,6 +533,7 @@ export function DockContainer() {
       };
     }
     // Neighbours make room toward the dragged item's old slot: leftward in LTR, rightward in RTL.
+    index = drag.ids.indexOf(id);
     const shift = (drag.rects[drag.from].width + size.gap) * (isRtl() ? -1 : 1);
     let offset = 0;
     if (drag.from < drag.to && index > drag.from && index <= drag.to) offset = -shift;
@@ -518,6 +549,14 @@ export function DockContainer() {
     const def = inst ? getWidget(inst.widgetId) : undefined;
     if (inst && def && layout) {
       const name = widgetName(def, i18n);
+      if (inst.widgetId !== "apps") {
+        const collection = inst.widgetId === "collection";
+        items.push({ id: "widget-group", label: t("organization.category"), icon: Layers, submenu: [
+          ...(!collection ? [{ id: "ungrouped", label: t("organization.ungrouped"), checked: !inst.groupId, onSelect: () => persist(layout.map((l) => l.instanceId === inst.instanceId ? { ...l, groupId: undefined } : l)) }] : []),
+          ...groupsOf(settings?.dockGroups).map((g) => ({ id: g.id, label: g.name, checked: (collection ? inst.collectionId : inst.groupId) === g.id, disabled: collection && layout.some((l) => l.instanceId !== inst.instanceId && l.widgetId === "collection" && l.collectionId === g.id), onSelect: () => { const next = layout.map((l) => l.instanceId === inst.instanceId ? { ...l, ...(collection ? { collectionId: g.id } : { groupId: g.id }) } : l); if (!collection && !next.some((l) => l.widgetId === "collection" && l.collectionId === g.id)) next.push({ instanceId: `collection-${g.id}`, widgetId: "collection", collectionId: g.id, span: "2x1" }); persist(next); } })),
+          { id: "manage-groups", label: t("organization.manage"), onSelect: () => setOrganize(true) },
+        ] });
+      }
       if (def.sizes.length > 1) {
         items.push({
           id: "size",
@@ -540,6 +579,7 @@ export function DockContainer() {
       });
     }
     items.push(
+      { id: "organization", label: t("organization.manage"), icon: Layers, onSelect: () => setOrganize(true) },
       { id: "add", label: t("menu.addWidgets"), icon: LayoutGrid, separatorBefore: items.length > 0, onSelect: () => void ipc.openWindow("picker") },
       {
         id: "style",
@@ -726,6 +766,8 @@ export function DockContainer() {
           }
         >
           {(layout ?? []).map((item, index) => {
+            const validGroups = settings?.disabledModules?.includes("collection") ? [] : groupsOf(settings?.dockGroups).filter((g) => layout?.some((entry) => entry.widgetId === "collection" && entry.collectionId === g.id));
+            if (item.groupId && validGroups.some((g) => g.id === item.groupId) && item.widgetId !== "apps" && item.widgetId !== "collection") return null;
             const def = getWidget(item.widgetId);
             if (!def || settings?.disabledModules?.includes(def.id)) return null;
             // Side dock: every tile at 1x1; widgets that only exist wide stay in the layout but are not shown.
@@ -745,7 +787,7 @@ export function DockContainer() {
                 style={itemStyle(index, item.instanceId)}
               >
                 <WidgetBoundary span={span}>
-                  <Component instance={item} span={span} />
+                  <Component instance={item} span={span} onWidgetContextMenu={(instanceId, x, y) => setMenu({ instanceId, x, y })} availableGroupIds={(layout ?? []).filter((entry) => entry.widgetId === "collection" && entry.collectionId).map((entry) => entry.collectionId!)} />
                 </WidgetBoundary>
               </div>
             );
@@ -773,6 +815,7 @@ export function DockContainer() {
           </div>
         )}
       </div>
+      <OrganizationPanel anchor={pillRef} open={organize} onClose={() => setOrganize(false)} layout={layout ?? []} persist={persist} />
       {searchPalette && (
         <SearchWidget instance={SEARCH_PALETTE} span="1x1" palette={{ anchor: pillRef, onClose: () => setSearchPalette(false) }} />
       )}

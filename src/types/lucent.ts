@@ -145,6 +145,13 @@ export interface Settings {
   appOrder: string[];
   /** How many app icons the dock shows (0 = all). */
   appsMax: number;
+  dockGroups?: { id: string; name: string }[];
+  appGroups?: Record<string, string>;
+  iconStyle?: string;
+  appIconStyles?: Record<string, string>;
+  newsOpacity?: number;
+  newsFontSize?: number;
+  newsSide?: string;
   /** Percent per wheel notch over a dock app icon: 1, 2 or 5. */
   appVolumeStep: number;
   /** A lone Windows key press opens Lucent search instead of Start. */
@@ -260,12 +267,17 @@ export interface LayoutItem {
   instanceId: string;
   widgetId: string;
   span: Span;
+  groupId?: string;
+  collectionId?: string;
 }
 
 export interface WidgetProps {
   instance: LayoutItem;
   span: Span;
   preview?: boolean;
+  availableGroupIds?: string[];
+  inCollection?: boolean;
+  onWidgetContextMenu?: (instanceId: string, x: number, y: number) => void;
 }
 
 export interface WidgetDefinition {

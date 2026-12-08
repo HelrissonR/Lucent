@@ -2,6 +2,8 @@
 
 import { AppWindow } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useSettings } from "../lib/hooks";
+import { IconArtwork } from "./IconArtwork";
 import { ipc } from "../lib/ipc";
 
 /** Bounded per-window icon cache (the backend LRU holds the PNGs; this only avoids re-asking). */
@@ -33,10 +35,12 @@ export function useIcon(path: string): string | null {
 
 export function AppIcon({ iconKey, size = 24 }: { iconKey: string; size?: number }) {
   const url = useIcon(iconKey);
-  return url ? (
+  const settings = useSettings();
+  const image = url ? (
     <img src={url} alt="" className="shrink-0 object-contain" style={{ width: size, height: size }} draggable={false} />
   ) : (
     <AppWindow size={Math.round(size * 0.82)} className="shrink-0 lb-muted" />
   );
+  return <IconArtwork style={settings?.iconStyle} size={size}>{image}</IconArtwork>;
 }
 

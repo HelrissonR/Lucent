@@ -26,3 +26,23 @@ assert.equal(parseNewsXml(atom,'fixture')[0].url,'https://example.com/a');
 assert.equal(parseNewsXml('<rss><channel><item><title>X</title><link>https://user:pass@example.com/</link></item></channel></rss>','fixture').length,0);
 assert.equal(parseNewsXml('<rss><channel><item><title>X</title><link>https://example.com/x</link><pubDate>nonsense</pubDate></item></channel></rss>','fixture')[0].published,null);
 console.log('news XML safety and parsing checks passed (local DOM implementation, not a browser UI test)');
+
+import { readerText, illustrationUrl } from '../src/lib/news.ts';
+assert.equal(readerText('<p>Hello &amp; world</p><script>alert(1)</script><p>Next<br>line</p>'),'Hello & world\n\nNext\nline');
+assert.equal(illustrationUrl('http://example.com/a.jpg'),null);
+assert.equal(illustrationUrl('https://user:pass@example.com/a.jpg'),null);
+assert.equal(illustrationUrl('https://localhost/a.jpg'),null);
+assert.equal(illustrationUrl('https://example.com/a.svg'),null);
+assert.equal(illustrationUrl('https://example.com/a.jpg'),'https://example.com/a.jpg');
+const rich=parseNewsXml('<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item><title>Reader</title><link>https://example.com/story</link><description>Summary</description><content:encoded><![CDATA[<p>Full &amp; safe</p><img src="https://example.com/a.jpg"><script>bad()</script>]]></content:encoded></item></channel></rss>','fixture');
+assert.equal(rich[0].body,'Full & safe');
+assert.equal(rich[0].bodyKind,'content');
+assert.equal(rich[0].image,'https://example.com/a.jpg');
+console.log('news reader extraction checks passed');
+
+import { articleText } from '../src/lib/news.ts';
+const paragraph='A public article paragraph with enough readable text to distinguish an article from a title. '.repeat(3);
+assert.equal(articleText('<html><nav>ignore</nav><article><h1>Title</h1><p>'+paragraph+'</p><script>bad()</script></article></html>'),paragraph.trim());
+assert.equal(articleText('<html><h1>No article content</h1></html>'),null);
+assert.equal(articleText('<article><p>Short</p></article>'),null);
+console.log('public article text extraction checks passed');

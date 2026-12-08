@@ -15,6 +15,7 @@ import { installActivityTrail, installErrorReporter } from "./lib/reportErrors";
 
 // One chunk per window: each WebView2 renderer parses and keeps only the code it shows (the toast
 // window no longer carries Settings, the widget registry or the motion studio).
+const NewsPanel = lazy(() => import("./widgets/NewsWidget").then((m) => ({ default: m.NewsPanel })));
 const DockContainer = lazy(() => import("./components/DockContainer").then((m) => ({ default: m.DockContainer })));
 const MotionVideoStudio = lazy(() => import("./components/MotionVideoStudio").then((m) => ({ default: m.MotionVideoStudio })));
 const SettingsModal = lazy(() => import("./components/SettingsModal").then((m) => ({ default: m.SettingsModal })));
@@ -22,12 +23,12 @@ const SetupWizard = lazy(() => import("./components/SetupWizard").then((m) => ({
 const ToastOverlay = lazy(() => import("./components/ToastOverlay").then((m) => ({ default: m.ToastOverlay })));
 const WidgetPickerModal = lazy(() => import("./components/WidgetPickerModal").then((m) => ({ default: m.WidgetPickerModal })));
 
-export type WindowKind = "dock" | "toast" | "picker" | "settings" | "setup" | "mini-player" | "motion";
+export type WindowKind = "dock" | "toast" | "picker" | "settings" | "setup" | "mini-player" | "motion" | "news";
 
 export function currentWindow(): WindowKind {
   const w = new URLSearchParams(window.location.search).get("window");
   if (w?.startsWith("motio")) return "motion";
-  if (w === "toast" || w === "picker" || w === "settings" || w === "setup" || w === "mini-player" || w === "motion") return w;
+  if (w === "toast" || w === "picker" || w === "settings" || w === "setup" || w === "mini-player" || w === "motion" || w === "news") return w;
   const isTauri = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
   if (!isTauri && w !== "dock") return "motion";
   return "dock";
@@ -120,6 +121,8 @@ function WindowContent({ kind }: { kind: WindowKind }) {
           <MiniPlayer />
         </PlainWindow>
       );
+    case "news":
+      return <PlainWindow><NewsPanel /></PlainWindow>;
     case "motion":
       return <MotionVideoStudio />;
     default:

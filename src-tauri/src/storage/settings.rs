@@ -178,6 +178,9 @@ pub const MAX_CUSTOM_CSS: usize = 32 * 1024;
 pub const SCHEMA: u32 = 8;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DockGroup { pub id: String, pub name: String }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     pub theme: String,
@@ -240,6 +243,13 @@ pub struct Settings {
     pub app_order: Vec<String>,
     /// How many app icons the dock shows (0 = all).
     pub apps_max: u32,
+    pub dock_groups: Vec<DockGroup>,
+    pub app_groups: std::collections::HashMap<String, String>,
+    pub icon_style: String,
+    pub app_icon_styles: std::collections::HashMap<String, String>,
+    pub news_opacity: f64,
+    pub news_font_size: u32,
+    pub news_side: String,
     /// Percent per wheel notch over a dock app icon (that app's mixer volume): 1, 2 or 5.
     pub app_volume_step: u32,
     /// A lone Windows key press opens Lucent search instead of Start (off by default).
@@ -326,6 +336,13 @@ impl Default for Settings {
             apps_scope: "all".into(),
             app_order: Vec::new(),
             apps_max: 0,
+            dock_groups: Vec::new(),
+            app_groups: std::collections::HashMap::new(),
+            icon_style: "original".into(),
+            app_icon_styles: std::collections::HashMap::new(),
+            news_opacity: 0.94,
+            news_font_size: 16,
+            news_side: "right".into(),
             app_volume_step: 5,
             win_key_search: false,
             win_key_menu: true, // on by default (also for WinGlass users, whose settings never had the key)
@@ -357,6 +374,25 @@ impl Default for Settings {
 }
 
 impl Settings {
+    pub fn normalize_organization(&mut self) {
+        let styles = ["original", "ios", "hyperos", "oneui", "macos"];
+        if !styles.contains(&self.icon_style.as_str()) { self.icon_style = "original".into(); }
+        self.app_icon_styles.retain(|key, style| key.len() <= 4096 && styles.contains(&style.as_str()));
+        if self.app_icon_styles.len() > 512 { self.app_icon_styles.clear(); }
+        let mut seen = std::collections::HashSet::new();
+        self.dock_groups.retain_mut(|group| {
+            group.name = group.name.trim().chars().take(32).collect();
+            !group.name.is_empty() && !group.id.is_empty() && group.id.len() <= 64
+                && group.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') && seen.insert(group.id.clone())
+        });
+        self.dock_groups.truncate(12);
+        self.app_groups.retain(|key, group| key.len() <= 4096 && self.dock_groups.iter().any(|g| &g.id == group));
+        if self.app_groups.len() > 512 { self.app_groups.clear(); }
+        self.news_opacity = if self.news_opacity.is_finite() { self.news_opacity.clamp(0.74, 1.0) } else { 0.94 };
+        self.news_font_size = self.news_font_size.clamp(14, 22);
+        if self.news_side != "left" { self.news_side = "right".into(); }
+    }
+
     pub fn load(db: &Db) -> Settings {
         let Some(json) = db.kv_get("settings") else { return Settings::default() };
         let (settings, migrated) = Settings::parse(&json);
@@ -434,6 +470,7 @@ impl Settings {
         settings.dock_radius = if settings.dock_radius.is_finite() { settings.dock_radius.clamp(8.0, 34.0) } else { 22.0 };
         settings.glass_refraction = if settings.glass_refraction.is_finite() { settings.glass_refraction.clamp(0.5, 2.0) } else { 1.0 };
         settings.cap_custom_css();
+        settings.normalize_organization();
         settings.dock_offset = if settings.dock_offset.is_finite() { settings.dock_offset.clamp(0.0, MAX_DOCK_OFFSET) } else { DEFAULT_DOCK_OFFSET };
         if !matches!(settings.time_format.as_str(), "12h" | "24h") {
             settings.time_format = "auto".into();
@@ -648,5 +685,34 @@ mod tests {
         assert_eq!((s.window_animation_style.as_str(), s.glass_tint.as_str()), ("genie", "clear"));
         let (s, _) = Settings::parse(r#"{"schema":7,"hasCompletedSetup":false}"#);
         assert!(!s.has_completed_setup, "a wizard left unfinished comes back");
+    }
+}
+
+
+#[cfg(test)]
+mod organization_tests {
+    use super::*;
+    #[test]
+    fn old_settings_keep_original_icons_and_no_groups() {
+        let (settings, _) = Settings::parse(r#"{"schema":8,"language":"pt"}"#);
+        assert_eq!(settings.icon_style, "original");
+        assert!(settings.dock_groups.is_empty() && settings.app_groups.is_empty());
+        assert_eq!(settings.language, "pt");
+    }
+    #[test]
+    fn organization_values_are_bounded_and_unknown_styles_fall_back() {
+        let mut settings = Settings::default();
+        settings.icon_style = "invalid".into();
+        settings.news_opacity = f64::NAN;
+        settings.news_font_size = 999;
+        settings.dock_groups = vec![DockGroup { id: "work".into(), name: " Work ".into() }, DockGroup { id: "work".into(), name: "Duplicate".into() }];
+        settings.app_groups.insert("app".into(), "missing".into());
+        settings.normalize_organization();
+        assert_eq!(settings.icon_style, "original");
+        assert_eq!(settings.news_opacity, 0.94);
+        assert_eq!(settings.news_font_size, 22);
+        assert_eq!(settings.dock_groups.len(), 1);
+        assert_eq!(settings.dock_groups[0].name, "Work");
+        assert!(settings.app_groups.is_empty());
     }
 }

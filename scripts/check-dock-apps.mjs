@@ -30,3 +30,17 @@ assert.deepEqual(moveId(["a", "b", "c", "d"], 3, 0), ["d", "a", "b", "c"]);
 assert.deepEqual(moveId(["a", "b"], 1, 9), ["a", "b"]);
 
 console.log("dock apps: ok");
+
+// Pins stay distinct from unpinned running apps, even with a custom order.
+import { sectionApps, reorderVisible } from '../src/lib/dockApps.ts';
+const pin={id:'p',pinnedPath:'pin.lnk',windows:[]};
+const livePin={id:'q',pinnedPath:'q.lnk',windows:[{}]};
+const live={id:'r',pinnedPath:null,windows:[{}]};
+const stopped={id:'s',pinnedPath:null,windows:[]};
+assert.deepEqual(sectionApps([live,pin,livePin,stopped],['r','q','p']).map(a=>a.id),['q','p','r']);
+assert.deepEqual(sectionApps([live],[]).map(a=>a.id),['r']);
+assert.deepEqual(sectionApps([pin],[]).map(a=>a.id),['p']);
+assert.deepEqual(sectionApps([],[]),[]);
+assert.deepEqual(sectionApps([live,pin,livePin],[],2).map(a=>a.id),['p','q']);
+assert.deepEqual(reorderVisible(['a','b','c','d'],['b','d'],0,1),['a','d','c','b']);
+console.log('automatic pin/running section checks passed');

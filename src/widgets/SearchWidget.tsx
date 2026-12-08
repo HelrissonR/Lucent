@@ -87,7 +87,7 @@ export function looksLikeUrl(q: string): boolean {
 /** Alt+Space on a dock with no Search widget: the same search, opened as a palette over the bar. */
 export type SearchPalette = { anchor: RefObject<HTMLElement | null>; onClose: () => void };
 
-export function SearchWidget({ span, preview, palette }: WidgetProps & { palette?: SearchPalette }) {
+export function SearchWidget({ span, preview, palette, inCollection }: WidgetProps & { palette?: SearchPalette }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<AppHit[]>([]);
@@ -113,30 +113,30 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   // The Lucent menu takes the Windows key when both are on.
   const winKey = settings?.winKeySearch === true && settings.winKeyMenu !== true;
 
-  useEffect(() => (preview || isPalette || isExtraDock || !winKey ? undefined : acquireWinKey()), [preview, isPalette, winKey]);
+  useEffect(() => (preview || inCollection || isPalette || isExtraDock || !winKey ? undefined : acquireWinKey()), [preview, inCollection, isPalette, winKey]);
   // Lone Windows key: take the keyboard (the backend already brought the dock to the front).
   useEffect(
     () =>
-      preview || isPalette || isExtraDock
+      preview || inCollection || isPalette || isExtraDock
         ? undefined
         : subscribe("winkey:press", () => {
             if (!winKey) return;
             if (compact) setExpanded(true);
             requestAnimationFrame(() => input.current?.focus());
           }),
-    [preview, isPalette, compact, winKey],
+    [preview, inCollection, isPalette, compact, winKey],
   );
   // Alt+Space (`searchHotkey`): the backend chose this dock (the cursor's screen) and already gave it the keyboard.
   useEffect(
     () =>
-      preview || isPalette
+      preview || inCollection || isPalette
         ? undefined
         : subscribe("search:summon", (label) => {
             if (label !== getCurrentWindow().label) return;
             if (compact) setExpanded(true);
             requestAnimationFrame(() => input.current?.focus());
           }),
-    [preview, isPalette, compact],
+    [preview, inCollection, isPalette, compact],
   );
 
   const openPinMenu = (e: React.MouseEvent, hit: AppHit) => {

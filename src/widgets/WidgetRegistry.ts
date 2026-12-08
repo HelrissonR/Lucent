@@ -53,6 +53,7 @@ import type { Capability, LayoutItem, Span, WidgetCategory, WidgetDefinition } f
 import { ChatGptWidget, ClaudeWidget, DeepSeekWidget, GeminiWidget, GlmWidget, GrokWidget } from "./AiUsageWidgets";
 import { IpCameraWidget } from "./RemoteWidgets";
 import { NewsWidget } from "./NewsWidget";
+import { CollectionWidget } from "./CollectionWidget";
 import { CalendarWidget } from "./CalendarWidget";
 import { ApiCounterWidget, GithubWidget, LeetcodeWidget } from "./DevWidgets";
 import { MediaController } from "./MediaController";
@@ -136,6 +137,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
 };
 
 const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
+  { id: "collection", name: "Group", description: "Apps and widgets in your own categories", category: "Utilities", sizes: S12, defaultSize: "2x1", icon: FolderOpen, keywords: ["group", "folder", "category", "grupo", "categoria"], component: CollectionWidget },
   { id: "news", name: "News", description: "Manual headlines for technology, exams, AI, cars, motorcycles and streaming", category: "Social", sizes: S123, defaultSize: "2x1", icon: Newspaper, keywords: ["news", "feed", "noticias"], component: NewsWidget },
   { id: "ip-camera", name: "IP camera snapshot", description: "Manual HTTPS JPEG/PNG snapshot", category: "Media", sizes: S12, defaultSize: "2x1", icon: Camera, keywords: ["camera", "snapshot", "ip"], component: IpCameraWidget },
   { id: "apps", name: "Pinned & Running Apps", description: "Taskbar pins and open windows with focus dots", category: "Apps", sizes: ["auto"], defaultSize: "auto", icon: AppWindow, keywords: ["taskbar", "windows", "launcher", "pinned"], component: PinnedRunningApps },

@@ -45,6 +45,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings:
     #[cfg(feature = "isolated-test")]
     { settings.launch_at_login = false; }
     settings.cap_custom_css();
+    settings.normalize_organization();
     let previous = state.settings.read().clone();
     settings.save(&state.db)?;
     *state.settings.write() = settings.clone();
@@ -1528,4 +1529,16 @@ pub async fn news_feed(state: State<'_, AppState>, source: String) -> Result<Str
         return Err("News module is disabled".into());
     }
     crate::providers::news::fetch(&source).await
+}
+
+
+#[tauri::command]
+pub fn news_panel_layout(app: AppHandle, window: WebviewWindow, expanded: bool) -> Result<(), String> {
+    crate::win32::window_manager::position_news(&app, &window, expanded, false)
+}
+
+#[tauri::command]
+pub async fn news_article(state: State<'_, AppState>, source: String, url: String) -> Result<String, String> {
+    if state.settings.read().disabled_modules.iter().any(|id| id == "news") { return Err("News module is disabled".into()); }
+    crate::providers::news::article(&source, &url).await
 }

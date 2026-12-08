@@ -284,6 +284,8 @@ pub fn run() {
             commands::system_details,
             commands::network_latency,
             commands::news_feed,
+            commands::news_article,
+            commands::news_panel_layout,
             commands::clear_ram,
             commands::mic_state,
             commands::mic_set_mute,

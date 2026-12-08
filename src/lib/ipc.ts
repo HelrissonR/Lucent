@@ -65,8 +65,8 @@ export const ipc = {
   setDockPosition: (position: DockPosition) => invoke<void>("set_dock_position", { position }),
   setTaskbarMode: (mode: TaskbarMode) => invoke<void>("set_taskbar_mode", { mode }),
   restoreTaskbarAndQuit: () => invoke<void>("restore_taskbar_and_quit"),
-  openWindow: (label: "picker" | "settings" | "setup" | "mini-player", tab?: string) => invoke<void>("open_window", { label, tab: tab ?? null }),
-  closeWindow: async (label: "picker" | "settings" | "setup" | "mini-player") => {
+  openWindow: (label: "picker" | "settings" | "setup" | "mini-player" | "news", tab?: string) => invoke<void>("open_window", { label, tab: tab ?? null }),
+  closeWindow: async (label: "picker" | "settings" | "setup" | "mini-player" | "news") => {
     // Closing our own window: play the CSS exit (index.css, data-closing) before it is destroyed.
     const root = document.documentElement;
     if (root.dataset.window === label && root.dataset.closing !== "true") {
@@ -160,6 +160,8 @@ export const ipc = {
   /** On-demand TCP connection latency; not polled in the background. */
   networkLatency: () => invoke<number>("network_latency"),
   newsFeed: (source: string) => invoke<string>("news_feed", { source }),
+  newsArticle: (source: string, url: string) => invoke<string>("news_article", { source, url }),
+  newsPanelLayout: (expanded: boolean) => invoke<void>("news_panel_layout", { expanded }),
   clearRam: () => invoke<number>("clear_ram"),
   micState: () => invoke<MicState>("mic_state"),
   micSetMute: (muted: boolean) => invoke<MicState>("mic_set_mute", { muted }),
@@ -277,6 +279,7 @@ export interface AppEvents {
   "apps-index-updated": number;
   "toast:push": ToastSpec;
   "settings:navigate": string;
+  "news:headline": { instanceId: string; title: string };
   "automation:test": { rule: "preMeetingPause" | "aiLimitWarning" | "revenueMilestone" | "renewalReminder" };
   "automation:test-result": { rule: string; ok: boolean; message: string };
   "automation:reset": null;

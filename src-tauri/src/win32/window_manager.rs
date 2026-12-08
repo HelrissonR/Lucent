@@ -362,6 +362,7 @@ pub fn modal_spec(label: &str, lang: Lang) -> Option<(f64, f64, &'static str)> {
         "setup" => Some((760.0, 640.0, "Lucent Setup")),
         // Music tile detached from the dock (« Détacher »): dragged anywhere, position kept by the page.
         "mini-player" => Some((330.0, 60.0, "Lucent Music")),
+        "news" => Some((400.0, 800.0, "Lucent News")),
         _ => None,
     }
 }
@@ -369,6 +370,12 @@ pub fn modal_spec(label: &str, lang: Lang) -> Option<(f64, f64, &'static str)> {
 /// App URL of a modal window; `tab` (settings only) is restricted to a plain identifier.
 pub fn modal_url(label: &str, tab: Option<&str>) -> String {
     let mut url = format!("index.html?window={label}");
+    if label == "news" {
+        if let Some(id) = tab.filter(|id| !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
+            url.push_str("&instance="); url.push_str(id);
+        }
+        return url;
+    }
     if let Some(tab) = tab.filter(|t| !t.is_empty() && t.len() <= 32 && t.chars().all(|c| c.is_ascii_alphanumeric())) {
         url.push_str("&tab=");
         url.push_str(tab);
@@ -382,7 +389,29 @@ fn shared_browser_args(app: &AppHandle) -> Option<String> {
     app.config().app.windows.iter().find_map(|w| w.additional_browser_args.clone())
 }
 
+pub fn news_geometry(work: MonitorRect, scale: f64, expanded: bool, left: bool) -> MonitorRect {
+    let width = ((if expanded { 1040.0 } else { 400.0 }) * scale).round().max(1.0).min(work.width as f64) as u32;
+    MonitorRect { x: if left { work.x } else { work.x + (work.width - width) as i32 }, y: work.y, width, height: work.height }
+}
+
+pub fn position_news(app: &AppHandle, window: &WebviewWindow, expanded: bool, follow_cursor: bool) -> Result<(), String> {
+    if window.label() != "news" { return Err("only the News panel can be resized".into()); }
+    let cursor_monitor = if follow_cursor { app.cursor_position().ok().and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten()) } else { None };
+    let monitor = cursor_monitor.or_else(|| window.current_monitor().ok().flatten()).or_else(|| pick_monitor(app, None)).ok_or("no monitor available")?;
+    let work = monitor.work_area();
+    let area = MonitorRect { x: work.position.x, y: work.position.y, width: work.size.width, height: work.size.height };
+    let left = app.state::<AppState>().settings.read().news_side == "left";
+    place(window, news_geometry(area, monitor.scale_factor(), expanded, left));
+    Ok(())
+}
+
 fn center_and_show(app: &AppHandle, window: &WebviewWindow) {
+    if window.label() == "news" {
+        let expanded = window.inner_size().ok().zip(window.scale_factor().ok()).is_some_and(|(size, scale)| size.width as f64 / scale > 600.0);
+        let _ = position_news(app, window, expanded, true);
+        let _ = window.show(); let _ = window.unminimize(); let _ = window.set_focus();
+        return;
+    }
     let preferred = app.state::<AppState>().settings.read().monitor.clone();
     if let Some(monitor) = pick_monitor(app, preferred.as_deref()) {
         if let Ok(size) = window.outer_size() {
@@ -2439,3 +2468,22 @@ mod tests {
     }
 }
 
+
+
+#[cfg(test)]
+mod news_panel_tests {
+    use super::*;
+    #[test]
+    fn news_panel_fills_work_height_and_clamps_on_small_scaled_monitors() {
+        let work = MonitorRect { x: -1280, y: 30, width: 1280, height: 994 };
+        let narrow = news_geometry(work, 1.0, false, false);
+        assert_eq!((narrow.x, narrow.y, narrow.width, narrow.height), (-400, 30, 400, 994));
+        let wide = news_geometry(work, 1.5, true, true);
+        assert_eq!((wide.x, wide.width, wide.height), (-1280, 1280, 994));
+    }
+    #[test]
+    fn news_instance_ids_cannot_inject_window_urls() {
+        assert_eq!(modal_url("news", Some("news-abc_1")), "index.html?window=news&instance=news-abc_1");
+        assert_eq!(modal_url("news", Some("x&window=dock")), "index.html?window=news");
+    }
+}
