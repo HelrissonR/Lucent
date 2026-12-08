@@ -545,8 +545,12 @@ function TopAppsWidget({ span, kind }: WidgetProps & { kind: "cpu" | "ram" }) {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const [live] = usePolled(loadTop, 3000, !preview);
   const top = preview ? SAMPLE_TOP : live;
-  const rows = (kind === "cpu" ? top?.cpu.map((p) => ({ name: p.name, value: formatPercent(p.percent) })) : top?.memory.map((p) => ({ name: p.name, value: formatGb(p.bytes / GIB) }))) ?? [];
+  const rows =
+    kind === "cpu"
+      ? (top?.cpu ?? []).map((p) => ({ name: p.name, value: formatPercent(p.percent), rawValue: p.percent }))
+      : (top?.memory ?? []).map((p) => ({ name: p.name, value: formatGb(p.bytes / GIB), rawValue: p.bytes }));
   const shown = rows.slice(0, span === "3x1" ? 3 : 2);
+  const maxValue = Math.max(1, ...rows.map((r) => r.rawValue));
   const label = kind === "cpu" ? t("widget.top-cpu.name") : t("widget.top-ram.name");
   const Icon = kind === "cpu" ? Cpu : MemoryStick;
   const color = kind === "cpu" ? "var(--lb-accent)" : "var(--lb-purple)";
@@ -560,8 +564,13 @@ function TopAppsWidget({ span, kind }: WidgetProps & { kind: "cpu" | "ram" }) {
           ) : (
             <div className="flex min-w-0 flex-1 flex-col leading-tight">
               {shown.slice(0, 2).map((r, i) => (
-                <div key={r.name} className={`flex min-w-0 items-baseline gap-1.5 ${i === 0 ? "font-semibold" : "lb-muted"}`} style={i === 0 ? undefined : { fontSize: "var(--lb-small)" }}>
-                  <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                <div key={r.name} className={`flex min-w-0 items-center gap-1.5 ${i === 0 ? "font-semibold" : "lb-muted"}`} style={i === 0 ? undefined : { fontSize: "var(--lb-small)" }}>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate leading-tight">{r.name}</div>
+                    <div className="mt-0.5 h-[2px] w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
+                      <span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, (r.rawValue / maxValue) * 100))}%`, background: color }} />
+                    </div>
+                  </div>
                   <span className="shrink-0 tabular-nums">{r.value}</span>
                 </div>
               ))}
@@ -571,6 +580,9 @@ function TopAppsWidget({ span, kind }: WidgetProps & { kind: "cpu" | "ram" }) {
             <div className="flex min-w-0 max-w-[40%] flex-col border-0 border-l border-solid ps-2 leading-tight lb-muted" style={{ borderColor: "rgb(255 255 255 / 0.12)", fontSize: "var(--lb-small)" }}>
               <span className="truncate">{shown[2].name}</span>
               <span className="tabular-nums">{shown[2].value}</span>
+              <span className="mt-0.5 block h-[2px] w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
+                <span className="block h-full rounded-full" style={{ width: `${Math.max(0, Math.min(100, (shown[2].rawValue / maxValue) * 100))}%`, background: color }} />
+              </span>
             </div>
           )}
         </div>
