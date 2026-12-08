@@ -34,4 +34,5 @@ jobs:
       - run: npm run build
       - run: cargo test --manifest-path src-tauri/Cargo.toml --lib --locked
       - name: Compile Windows Tauri executable without packaging or release
+        if: ${{ !cancelled() }}
         run: npm run tauri -- build --no-bundle

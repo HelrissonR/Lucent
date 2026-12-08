@@ -38,3 +38,7 @@ A temporary browser harness with Tauri IPC and network fixtures verified Portugu
 
 ### Local Tauri attempt
 `npm run tauri -- build --no-bundle` with the isolated Rust toolchain and offline mode passed its frontend phase but could not compile native code: `no matching package named base64 found` because crate downloads were blocked. No Windows executable or installer was produced locally.
+
+
+### First Windows CI result
+Run 47957846408 compiled the Rust library and ran 237 tests: 224 passed, 1 failed, 12 ignored. The pre-existing live Control Panel probe failed because the hosted Windows Server AppsFolder did not expose that desktop item. It is now explicitly ignored as a desktop integration probe, with a deterministic localized-name ranking test added. The Tauri build step runs even if tests fail, so build and test outcomes stay separately visible. Native desktop integration remains unverified.
