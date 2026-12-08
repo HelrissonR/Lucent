@@ -277,6 +277,7 @@ pub fn run() {
             commands::clipboard_clear,
             commands::media_seek,
             commands::system_details,
+            commands::network_latency,
             commands::clear_ram,
             commands::mic_state,
             commands::mic_set_mute,
