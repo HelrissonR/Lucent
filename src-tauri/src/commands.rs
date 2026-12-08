@@ -1120,6 +1120,11 @@ pub async fn system_details() -> Result<telemetry::SystemDetails, String> {
     blocking(|| Ok(telemetry::details())).await
 }
 
+#[tauri::command]
+pub async fn network_latency() -> Result<u32, String> {
+    blocking(crate::win32::telemetry::network_latency).await
+}
+
 // ---------------------------------------------------------------------------------------------
 // Microphone, top apps, recent files, sunrise / sunset
 // ---------------------------------------------------------------------------------------------
