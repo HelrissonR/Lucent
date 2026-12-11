@@ -1,11 +1,13 @@
 import type { Dictionary } from "../translations";
 
 export const zh: Dictionary = {
+  "organization.packIcons": "icons in this pack",
+
   "organization.automaticIcon": "Automatic (suggested)",
   "organization.nativeIcon": "Original app icon",
   "organization.searchIcons": "Search icons or themes…",
   "organization.noIcons": "No icons found.",
-  "organization.librarySource": "Offline Ionicons library · MIT · Lucent variants, not official OS packs.",
+  "organization.librarySource": "Original artwork from ColorfulOS, WhiteSur, Not OneUI and MonoIcon/Lawnicons. HyperOS is monochrome. Missing category artwork uses Lucent symbols.",
   "organization.chooseIcon": "Choose library icon",
   "organization.categoryIcon": "Category icon",
   "organization.categoryIconName": "Icon for {name}",
@@ -42,7 +44,7 @@ export const zh: Dictionary = {
   "organization.remove": "Remove group {name}; keep its contents",
   "organization.invalidName": "Use a unique category name (up to 32 characters, 12 groups).",
   "organization.iconLibrary": "Icon style library",
-  "organization.iconHint": "Offline icon sets in four styles. Recognized apps use library artwork; choose another from the app menu. Unmatched apps keep their own icon.",
+  "organization.iconHint": "Four independent artwork collections with different coverage. Unmatched apps retain their original artwork without background restyling. Choose an icon from each app menu.",
   "organization.collectionHint": "Apps and widgets in this category. Use right-click to move or remove an item.",
   "organization.empty": "This group is empty. Assign apps or widgets from their right-click menu.",
   "widget.collection.name": "Group",

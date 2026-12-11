@@ -381,7 +381,7 @@ function AppButton(props: {
         <span
           data-mag-icon=""
           className="lb-icon-art flex items-center justify-center"
-          data-icon-style={libraryId || libraryChoice === "native" ? "original" : iconStyle}
+          data-icon-style="original"
           style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", ["--lb-away" as string]: away }}
           // The bounce runs until the app has a window (checked once per hop, so it always lands), 10 s at most.
           onAnimationIteration={() => (running || Date.now() - bounceSince.current > 10_000) && setBouncing(false)}
@@ -734,7 +734,6 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
           return <Fragment key={kind}>
             {hasSections && kind === "running" && <span role="separator" aria-orientation={vertical ? "horizontal" : "vertical"} aria-label={t("organization.pinsRunningDivider")} className={`lb-app-section-divider ${vertical ? "is-vertical" : ""}`} />}
             <div role="group" aria-label={label} data-app-section={kind} className={`lb-app-section is-${kind} ${vertical ? "is-vertical" : ""}`}>
-              <span className="lb-app-section-label"><span>{label}</span><span>{entries.length}</span></span>
               {entries.map((app) => <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(shown.indexOf(app), app.id)} />)}
             </div>
           </Fragment>;

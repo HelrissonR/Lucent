@@ -2051,7 +2051,7 @@ mod tests {
         assert_eq!((g.x, g.width, g.y + g.height as i32), (-2560, 2560, 1440));
         let floating = dock_geometry(second, 2560, 1.0, 48.0, 10.0, DockEdge::Bottom);
         assert_eq!(full_span(floating, second, false), floating);
-        let mut s = crate::storage::settings::Settings { full_width: true, dock_offset: 24.0, ..Default::default() };
+        let mut s = crate::storage::settings::Settings { full_width: true, dock_auto_fit: false, dock_offset: 24.0, ..Default::default() };
         assert_eq!(s.edge_offset(), 0.0, "flush with the edge");
         s.position = "left".into();
         assert!(!s.full_bar(), "side docks stay columns");

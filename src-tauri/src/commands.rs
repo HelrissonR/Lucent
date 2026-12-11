@@ -60,6 +60,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings:
         || previous.dock_all_monitors != settings.dock_all_monitors
         || previous.dock_offset != settings.dock_offset
         || previous.full_width != settings.full_width
+        || previous.dock_auto_fit != settings.dock_auto_fit
         || previous.reserves_space() != settings.reserves_space()
     {
         window_manager::relayout_and_broadcast(&app);

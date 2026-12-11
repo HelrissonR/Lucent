@@ -41,7 +41,7 @@ export function CollectionWidget({ instance, span, preview, onWidgetContextMenu 
   return <>
     <div data-collection={group?.id} className="h-full">
       <WidgetCard span={span} cardRef={anchor} title={group?.name ?? t("organization.category")} onClick={() => !preview && setOpen((v) => !v)}>
-        <span data-mag-icon=""><LibraryIcon id={categoryLibraryIcon(group?.name ?? "", group?.icon)} style={settings?.iconStyle} size={26} /></span>
+        <span data-mag-icon=""><LibraryIcon id={categoryLibraryIcon(group?.name ?? "", group?.icon, settings?.iconStyle)} style={settings?.iconStyle} size={26} /></span>
         {span !== "1x1" && <span className="truncate font-semibold">{group?.name ?? t("organization.category")}</span>}
       </WidgetCard>
     </div>

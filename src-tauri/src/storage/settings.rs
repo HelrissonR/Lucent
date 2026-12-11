@@ -267,6 +267,7 @@ pub struct Settings {
     /// « Style de la barre : Pleine largeur »: a top / bottom dock spans its whole screen edge, flush with it (no offset),
     /// square corners, like the Windows taskbar. Side docks ignore it.
     pub full_width: bool,
+    pub dock_auto_fit: bool,
     /// « Contour » (every theme): the bar border, its inner lip, the tile rings and the glass rim. Off = no line at all.
     pub bar_outline: bool,
     /// Clock format: "auto" (the language decides) | "12h" | "24h" (any language).
@@ -352,6 +353,7 @@ impl Default for Settings {
             window_overlap: "float".into(),
             dock_offset: DEFAULT_DOCK_OFFSET,
             full_width: false,
+            dock_auto_fit: true,
             bar_outline: true,
             time_format: "auto".into(),
             start_button_image_path: None,
@@ -515,7 +517,7 @@ impl Settings {
 
     /// A full-width bar: the setting on a top / bottom dock (side docks stay columns).
     pub fn full_bar(&self) -> bool {
-        self.full_width && !matches!(self.position.as_str(), "left" | "right")
+        self.full_width && !self.dock_auto_fit && !matches!(self.position.as_str(), "left" | "right")
     }
 
     /// The dock's distance from its screen edge, logical px: a full-width bar sits flush with it.
@@ -699,6 +701,16 @@ mod tests {
 #[cfg(test)]
 mod organization_tests {
     use super::*;
+    #[test]
+    fn adaptive_extent_preserves_saved_preferences_and_full_width_can_be_restored() {
+        let (mut settings, _) = Settings::parse(r#"{"schema":8,"fullWidth":true,"position":"top","dockOffset":18,"dockGroups":[{"id":"games","name":"Jogos","icon":"game-controller"}]}"#);
+        assert!(settings.full_width && settings.dock_auto_fit);
+        assert!(!settings.full_bar());
+        assert_eq!(settings.dock_offset, 18.0);
+        assert_eq!(settings.dock_groups[0].icon.as_deref(), Some("game-controller"));
+        settings.dock_auto_fit = false;
+        assert!(settings.full_bar());
+    }
     #[test]
     fn old_settings_keep_original_icons_and_no_groups() {
         let (settings, _) = Settings::parse(r#"{"schema":8,"language":"pt"}"#);

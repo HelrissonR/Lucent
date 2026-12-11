@@ -30,6 +30,7 @@ const SAMPLE: TrayIcon[] = [
 /** Card geometry: 5 columns of 24px icons, 8px gaps, 10px padding (about half the first 30 / 22 / 22 card). */
 const COLUMNS = 5;
 const ICON = 24;
+const GLYPH = 16;
 const GAP = 8;
 const PAD = 10;
 const CARD_WIDTH = COLUMNS * ICON + (COLUMNS - 1) * GAP + 2 * PAD + 2;
@@ -126,7 +127,7 @@ function TrayMenu(props: { menu: MenuState; onAction: (icon: TrayIcon, action: T
     >
       <div data-testid="tray-menu-header" className="flex items-center gap-2.5 px-2.5 pb-2 pt-1.5">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-          <TrayGlyph icon={menu.icon} size={22} />
+          <TrayGlyph icon={menu.icon} size={16} />
         </span>
         <span className="min-w-0 flex-1 truncate font-semibold" title={menu.icon.name}>
           {menu.icon.name}
@@ -258,7 +259,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
           setOpen((v) => !v);
         }}
       >
-        <Chevron size={17} strokeWidth={2.2} className="lb-muted" />
+        <Chevron size={14} strokeWidth={2.2} className="lb-muted" />
         {error && <span className="absolute end-[5px] top-[6px] h-1.5 w-1.5 rounded-full" style={{ background: "var(--lb-amber)" }} aria-hidden />}
       </button>
       <Popover anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} surface={CARD_SURFACE} testId="tray-card">
@@ -300,7 +301,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
                     setMenu({ icon, rect });
                   }}
                 >
-                  <TrayGlyph icon={icon} size={ICON} />
+                  <TrayGlyph icon={icon} size={GLYPH} />
                 </button>
               ))}
             </div>

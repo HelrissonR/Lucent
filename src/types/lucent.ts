@@ -167,6 +167,7 @@ export interface Settings {
   dockOffset: number;
   /** Top / bottom dock spans the whole screen edge with square corners, flush with it, like the Windows taskbar. */
   fullWidth: boolean;
+  dockAutoFit?: boolean;
   /** « Contour », every theme: border, inner lip, tile rings and glass rim on the bar (on by default). */
   barOutline: boolean;
   /** Clock format: "auto" follows the language, "12h" / "24h" in any language. */

@@ -2,7 +2,7 @@ import { AppWindow, FolderPlus, Trash2, X } from "lucide-react";
 import { useState, type RefObject } from "react";
 import { Popover } from "./ui";
 import { IconLibraryPicker, LibraryIcon } from "./IconLibrary";
-import { categoryLibraryIcon } from "../lib/iconLibrary";
+import { PACKS, packStyle, categoryLibraryIcon } from "../lib/iconLibrary";
 import { useI18n } from "../i18n";
 import { patchSettings, useSettings } from "../lib/hooks";
 import { detachGroup, groupsOf, ICON_STYLES, iconStyleOf } from "../lib/organization";
@@ -31,14 +31,14 @@ export function OrganizationPanel({ anchor, open, onClose, layout, persist }: { 
     <div className="mb-3 flex items-center justify-between"><strong>{t("organization.manage")}</strong><button className="lb-icon-btn lb-focus p-1" onClick={onClose} aria-label={t("common.close")}><X size={16} /></button></div>
     <p className="mb-3 text-[11px] lb-muted">{t("organization.hint")}</p>
     <form className="mb-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-      <button type="button" className="lb-icon-btn lb-focus p-1" aria-label={t("organization.categoryIcon")} aria-expanded={iconGroup === "new"} onClick={() => setIconGroup(iconGroup === "new" ? null : "new")}><LibraryIcon id={categoryLibraryIcon(name, newIcon)} style={settings?.iconStyle} size={30} /></button>
+      <button type="button" className="lb-icon-btn lb-focus p-1" aria-label={t("organization.categoryIcon")} aria-expanded={iconGroup === "new"} onClick={() => setIconGroup(iconGroup === "new" ? null : "new")}><LibraryIcon id={categoryLibraryIcon(name, newIcon, settings?.iconStyle)} style={settings?.iconStyle} size={30} /></button>
       <input value={name} maxLength={32} aria-label={t("organization.groupName")} placeholder={t("organization.groupName")} className="lb-focus min-w-0 flex-1 rounded px-2 py-1.5" style={{ background: "var(--lb-track)" }} onChange={(e) => setName(e.target.value)} />
       <button type="submit" className="lb-icon-btn lb-focus px-2" disabled={busy || !name.trim() || groups.length >= 12}><FolderPlus size={16} />{t("organization.create")}</button>
     </form>
-    {iconGroup === "new" && <IconLibraryPicker selected={newIcon} style={settings?.iconStyle} onSelect={setNewIcon} onReset={() => setNewIcon(undefined)} disabled={busy} />}
+    {iconGroup === "new" && <IconLibraryPicker category selected={newIcon} style={settings?.iconStyle} onSelect={setNewIcon} onReset={() => setNewIcon(undefined)} disabled={busy} />}
     <ul className="mb-4 max-h-80 space-y-2 overflow-auto">
       {groups.map((group) => <li key={group.id}><div className="flex items-center gap-2">
-        <button className="lb-icon-btn lb-focus p-1" aria-label={t("organization.categoryIconName", { name: group.name })} aria-expanded={iconGroup === group.id} onClick={() => setIconGroup(iconGroup === group.id ? null : group.id)}><LibraryIcon id={categoryLibraryIcon(group.name, group.icon)} style={settings?.iconStyle} size={30} /></button>
+        <button className="lb-icon-btn lb-focus p-1" aria-label={t("organization.categoryIconName", { name: group.name })} aria-expanded={iconGroup === group.id} onClick={() => setIconGroup(iconGroup === group.id ? null : group.id)}><LibraryIcon id={categoryLibraryIcon(group.name, group.icon, settings?.iconStyle)} style={settings?.iconStyle} size={30} /></button>
         <input defaultValue={group.name} key={group.name} maxLength={32} aria-label={t("organization.rename", { name: group.name })} className="lb-focus min-w-0 flex-1 rounded px-2 py-1" style={{ background: "var(--lb-card)" }} onBlur={(e) => {
           const label = e.target.value.trim().slice(0, 32);
           if (!label || label === group.name) return;
@@ -48,16 +48,17 @@ export function OrganizationPanel({ anchor, open, onClose, layout, persist }: { 
           await patchSettings((s) => ({ ...s, dockGroups: groupsOf(s.dockGroups).filter((g) => g.id !== group.id), appGroups: Object.fromEntries(Object.entries(s.appGroups ?? {}).filter(([, id]) => id !== group.id)) }));
           persist(detachGroup(layout, group.id));
         })}><Trash2 size={15} /></button>
-      </div>{iconGroup === group.id && <div className="my-2"><IconLibraryPicker selected={group.icon} style={settings?.iconStyle} disabled={busy} onSelect={(icon) => void run(() => patchSettings((s) => ({ ...s, dockGroups: groupsOf(s.dockGroups).map((g) => g.id === group.id ? { ...g, icon } : g) })))} onReset={() => void run(() => patchSettings((s) => ({ ...s, dockGroups: groupsOf(s.dockGroups).map((g) => g.id === group.id ? { ...g, icon: undefined } : g) })))} /></div>}</li>)}
+      </div>{iconGroup === group.id && <div className="my-2"><IconLibraryPicker category selected={group.icon} style={settings?.iconStyle} disabled={busy} onSelect={(icon) => void run(() => patchSettings((s) => ({ ...s, dockGroups: groupsOf(s.dockGroups).map((g) => g.id === group.id ? { ...g, icon } : g) })))} onReset={() => void run(() => patchSettings((s) => ({ ...s, dockGroups: groupsOf(s.dockGroups).map((g) => g.id === group.id ? { ...g, icon: undefined } : g) })))} /></div>}</li>)}
     </ul>
     <strong className="mb-2 block">{t("organization.iconLibrary")}</strong>
     <p className="mb-2 text-[11px] lb-muted">{t("organization.iconHint")}</p>
     <div className="grid grid-cols-5 gap-1.5">
       {ICON_STYLES.map((style) => <button key={style} type="button" aria-pressed={iconStyleOf(settings?.iconStyle) === style} disabled={busy} className="lb-focus flex flex-col items-center gap-2 rounded-lg border px-1 py-3" style={{ borderColor: iconStyleOf(settings?.iconStyle) === style ? "var(--lb-accent)" : "transparent", background: "var(--lb-card)" }} onClick={() => void run(() => patchSettings((s) => ({ ...s, iconStyle: style })))}>
-        {style === "original" ? <AppWindow size={34} /> : <LibraryIcon id="logo-chrome" style={style} size={34} />}
+        {style === "original" ? <AppWindow size={34} /> : <LibraryIcon id="logo-youtube" style={style} size={34} />}
         <span className="text-[10px]">{style === "original" ? t("organization.original") : { ios: "iOS", hyperos: "HyperOS", oneui: "One UI", macos: "macOS" }[style]}</span>
       </button>)}
     </div>
+    <p className="mt-2 text-[10px] lb-muted">{PACKS[packStyle(settings?.iconStyle)].name} — {PACKS[packStyle(settings?.iconStyle)].count} {t("organization.packIcons")}</p>
     {error && <p role="alert" className="mt-2 text-[11px]" style={{ color: "var(--lb-red)" }}>{error}</p>}
   </Popover>;
 }

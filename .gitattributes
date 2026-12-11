@@ -1,0 +1,4 @@
+
+# Keep third-party artwork bytes identical to the published source hashes.
+src/assets/real-icon-packs/** -text
+public/licenses/icon-pack-sources.zip -text

@@ -28,7 +28,7 @@ function mount(node,parent){
  parent.append(el);if(node.props?.ref)node.props.ref.current=el;mount(node.props?.children,el);
 }
 function render(){cursor=0;buttons=[];document.body.innerHTML='';mount(exports.PinnedRunningApps({}),document.body);}
-render();assert.equal(document.querySelectorAll('[data-app-section]').length,2);assert.equal(document.querySelectorAll('[role="separator"]').length,1);assert.equal(buttons.length,3);
+render();assert.ok(!document.body.textContent.includes('organization.pinnedSection') && !document.body.textContent.includes('organization.runningSection'),'section captions removed, accessible names retained');assert.equal(document.querySelectorAll('[data-app-section]').length,2);assert.equal(document.querySelectorAll('[role="separator"]').length,1);assert.equal(buttons.length,3);
 let stopped=false;const event={button:0,buttons:1,pointerId:1,clientX:0,clientY:0,currentTarget:buttons[0].el,stopPropagation(){stopped=true;}};
 buttons[0].props.drag.onPointerDown(event,'a');buttons[0].props.drag.onPointerMove({...event,clientX:60});render();assert.ok(stopped,'drag starts on a nested app button');assert.ok(buttons[0].props.dragStyle,'nested app participates in reorder');
 buttons[0].props.drag.onPointerMove({...event,clientX:60});render();buttons[0].props.drag.onPointerUp();await Promise.resolve();assert.deepEqual(Array.from(settings.appOrder),['b','a','c'],'reorders pins without moving running-only apps');

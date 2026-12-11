@@ -1,11 +1,13 @@
 import type { Dictionary } from "../translations";
 
 export const pt: Dictionary = {
+  "organization.packIcons": "ícones neste conjunto",
+
   "organization.automaticIcon": "Automático (sugerido)",
   "organization.nativeIcon": "Ícone original do app",
   "organization.searchIcons": "Buscar ícones ou temas…",
   "organization.noIcons": "Nenhum ícone encontrado.",
-  "organization.librarySource": "Biblioteca local Ionicons · MIT · Variantes Lucent, não pacotes oficiais dos sistemas.",
+  "organization.librarySource": "Arte original dos conjuntos ColorfulOS, WhiteSur, Not OneUI e MonoIcon/Lawnicons. HyperOS usa desenhos monocromáticos. Categorias sem arte no conjunto usam símbolos Lucent.",
   "organization.chooseIcon": "Escolher ícone da biblioteca",
   "organization.categoryIcon": "Ícone da categoria",
   "organization.categoryIconName": "Ícone de {name}",
@@ -42,7 +44,7 @@ export const pt: Dictionary = {
   "organization.remove": "Excluir grupo {name}; manter os itens",
   "organization.invalidName": "Use um nome de categoria diferente (até 32 caracteres, 12 grupos).",
   "organization.iconLibrary": "Biblioteca de estilos de ícones",
-  "organization.iconHint": "Bibliotecas locais de ícones em quatro estilos. Apps reconhecidos recebem ícones do conjunto; escolha outro pelo botão direito. Apps sem correspondência mantêm seu ícone original.",
+  "organization.iconHint": "Quatro conjuntos independentes, com arte própria e cobertura diferente. Sem desenho para um app, seu ícone original permanece, sem alteração de fundo. Escolha outro pelo botão direito.",
   "organization.collectionHint": "Apps e widgets desta categoria. Use o botão direito para mover ou remover um item.",
   "organization.empty": "Este grupo está vazio. Adicione apps ou widgets pelo menu do botão direito.",
   "widget.collection.name": "Grupo",

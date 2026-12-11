@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { OrganizationPanel } from "./OrganizationPanel";
+import { dockContentExtent } from "../lib/dockExtent";
 import { reorderVisible } from "../lib/dockApps";
 import { groupsOf } from "../lib/organization";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
@@ -141,7 +142,7 @@ export function DockContainer() {
   const fullscreen = useHub((s) => s.fullscreen);
   // « Distance du bord »: the backend sized the window with this margin (`dock:layout`), the setting until it says.
   // « Pleine largeur »: a top / bottom bar across the whole edge, flush with it, square corners (like the taskbar).
-  const full = !vertical && (settings?.fullWidth ?? false);
+  const full = !vertical && (settings?.fullWidth ?? false) && settings?.dockAutoFit === false;
   const edgeGap = useHub((s) => s.dockLayout?.edgeMargin) ?? (full ? 0 : settings?.dockOffset ?? 10);
   const [layout, setLayout] = useState<LayoutItem[] | null>(null);
   const [organize, setOrganize] = useState(false);
@@ -207,6 +208,35 @@ export function DockContainer() {
     [],
   );
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [contentExtent, setContentExtent] = useState<number>();
+  useEffect(() => {
+    const pill = pillRef.current;
+    const strip = scrollRef.current;
+    if (!pill || !strip) return;
+    let frame = 0;
+    const extent = (el: HTMLElement) => vertical ? el.offsetHeight : el.offsetWidth;
+    const margins = (el: HTMLElement) => { const css = getComputedStyle(el); return vertical ? (parseFloat(css.marginTop) || 0) + (parseFloat(css.marginBottom) || 0) : (parseFloat(css.marginLeft) || 0) + (parseFloat(css.marginRight) || 0); };
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const css = getComputedStyle(pill);
+        const stripCss = getComputedStyle(strip);
+        const gap = parseFloat(vertical ? stripCss.rowGap : stripCss.columnGap) || 0;
+        const items = Array.from(strip.children).filter((el): el is HTMLElement => el instanceof HTMLElement).map((el) => extent(el) + margins(el));
+        const chrome = Array.from(pill.children).filter((el): el is HTMLElement => el instanceof HTMLElement && el !== strip && !["absolute", "fixed"].includes(getComputedStyle(el).position) && getComputedStyle(el).display !== "none").reduce((total, el) => total + extent(el) + margins(el), 0);
+        const padding = vertical ? parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + parseFloat(css.borderTopWidth) + parseFloat(css.borderBottomWidth) : parseFloat(css.paddingLeft) + parseFloat(css.paddingRight) + parseFloat(css.borderLeftWidth) + parseFloat(css.borderRightWidth);
+        const next = dockContentExtent(items, gap, chrome, padding);
+        setContentExtent((previous) => previous === next ? previous : next);
+      });
+    };
+    const observer = new ResizeObserver(update);
+    const watch = () => { observer.disconnect(); for (const el of [...pill.children, ...strip.children]) observer.observe(el); update(); };
+    const mutations = new MutationObserver(watch);
+    mutations.observe(strip, { childList: true });
+    watch();
+    window.addEventListener("resize", update);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); mutations.disconnect(); window.removeEventListener("resize", update); };
+  }, [vertical, full]);
   // Magnification: label pill + a hit region that also covers the headroom while icons are grown.
   const magLabelRef = useRef<HTMLDivElement | null>(null);
   const headroomRef = useRef<HTMLDivElement | null>(null);
@@ -669,8 +699,8 @@ export function DockContainer() {
     // Side dock: 25 % thicker than the preset (square tiles and icons grow with it; Large = 72.5 px, inside
     // the backend's 80 px VERTICAL_THICKNESS column).
     ...(vertical && { ["--lb-height" as string]: `${size.height * SIDE_SCALE}px`, ["--lb-icon" as string]: `${Math.round(size.icon * SIDE_SCALE)}px` }),
-    height: vertical ? undefined : "var(--lb-height)",
-    width: vertical ? "var(--lb-height)" : full ? "100%" : undefined,
+    height: vertical ? contentExtent : "var(--lb-height)",
+    width: vertical ? "var(--lb-height)" : full ? "100%" : contentExtent ?? "max-content",
     justifyContent: full ? "center" : undefined,
     padding: vertical ? "var(--lb-padding-x) var(--lb-padding)" : "var(--lb-padding) var(--lb-padding-x)",
     maxWidth: "100%",

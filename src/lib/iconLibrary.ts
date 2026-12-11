@@ -1,5 +1,6 @@
-/** Curated Ionicons (MIT), bundled locally in four Lucent visual variants. */
-export const ICON_CATALOG = [
+import packs from "./iconPacks.json" with { type: "json" };
+/** Stable selection IDs shared by independently sourced local icon collections. */
+const BASE_CATALOG = [
   {id:'logo-chrome', name:'Chrome', color:'#4285f4', apps:['chrome'], tags:'browser navegador google'},
   {id:'logo-edge', name:'Edge', color:'#087fbd', apps:['msedge'], tags:'browser navegador microsoft'},
   {id:'logo-firefox', name:'Firefox', color:'#d34d19', apps:['firefox'], tags:'browser navegador mozilla'},
@@ -44,17 +45,25 @@ export const ICON_CATALOG = [
   {id:'home', name:'Casa / Home', color:'#3b947d', apps:[], tags:'casa home pessoal personal'},
   {id:'folder', name:'Pasta / Folder', color:'#bf8c29', apps:[], tags:'pasta folder geral outros'},
 ];
+type PackAsset = { file: string; sha256: string; source: string; resolvedSource: string };
+export const PACKS = packs.packs;
+const artwork = packs.icons as Record<string, { name: string; packs: Record<string, PackAsset> }>;
+export const ICON_CATALOG = [...BASE_CATALOG, ...Object.entries(artwork).filter(([id]) => !BASE_CATALOG.some((item) => item.id === id)).map(([id, item]) => ({ id, name: ({ "logo-spotify": "Spotify", "logo-reddit": "Reddit", "app-safari": "Safari", "app-photos": "Photos", "app-settings": "Settings", "app-notes": "Notes", "app-chatgpt": "ChatGPT" } as Record<string, string>)[id] ?? (item.name.split(".").pop() ?? item.name).replace(/[-_]/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2"), color: "", apps: [] as string[], tags: item.name.replace(/[-_.]/g, " ") }))];
+const EXTRA_APPS: Record<string, string[]> = { "logo-spotify": ["spotify"], "app-word": ["winword"], "app-excel": ["excel"], "app-powerpoint": ["powerpnt"], "app-outlook": ["outlook"], "app-teams": ["ms-teams", "teams"], "app-notion": ["notion"], "app-telegram": ["telegram"], "app-chatgpt": ["chatgpt"], "hyper-codex": ["codex"] };
+export function packStyle(style?: string) { return style && style in PACKS ? style as keyof typeof PACKS : "ios"; }
+export function packAsset(id: string | undefined, style?: string): PackAsset | undefined { return id ? artwork[id]?.packs[packStyle(style)] : undefined; }
 const normalize = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 export function libraryIcon(id: unknown) { return ICON_CATALOG.find((item) => item.id === id); }
-export function searchLibrary(query: string) { const words=normalize(query).split(/\s+/).filter(Boolean); return ICON_CATALOG.filter((item) => words.every((word)=>normalize(`${item.name} ${item.tags}`).includes(word))); }
+export function searchLibrary(query: string, style?: string) { const words=normalize(query).split(/\s+/).filter(Boolean); return ICON_CATALOG.filter((item) => (!style || packAsset(item.id, style)) && words.every((word)=>normalize(`${item.name} ${item.tags}`).includes(word))); }
 export function appLibraryIcon(_name: string, executable: string, chosen: string | undefined, style: string): string | null {
   if (chosen === 'native') return null;
-  if (libraryIcon(chosen)) return chosen!;
+  if (libraryIcon(chosen)) return packAsset(chosen, style) ? chosen! : null;
   if (style === 'original') return null;
   const base = normalize(executable.split(/[\\/]/).pop() ?? '').replace(/\.exe$/, '');
-  return ICON_CATALOG.find((item)=>item.apps.includes(base))?.id ?? null;
+  const id = ICON_CATALOG.find((item)=>item.apps.includes(base) || EXTRA_APPS[item.id]?.includes(base))?.id;
+  return id && packAsset(id, style) ? id : null;
 }
-export function categoryLibraryIcon(name: string, chosen?: string): string {
+export function categoryLibraryIcon(name: string, chosen?: string, _style?: string): string {
   if (libraryIcon(chosen)) return chosen!;
   const words=normalize(name).split(/[^a-z0-9]+/).filter(Boolean);
   return ICON_CATALOG.find((item)=>!item.id.startsWith('logo-') && words.some((word)=>normalize(item.tags).split(' ').includes(word)))?.id ?? 'folder';

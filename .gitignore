@@ -45,3 +45,6 @@ _promo_assets/
 _promo_video/
 exports/
 .dev-data/
+
+# Machine-local test profile pointer; never publish user profile paths
+perfil-local.txt

@@ -26,7 +26,6 @@
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
     "@xmldom/xmldom": "0.9.12",
-    "ionicons": "8.1.1",
     "linkedom": "0.18.15",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
