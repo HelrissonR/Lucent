@@ -145,6 +145,14 @@ export function DockContainer() {
   const full = !vertical && (settings?.fullWidth ?? false) && settings?.dockAutoFit === false;
   const edgeGap = useHub((s) => s.dockLayout?.edgeMargin) ?? (full ? 0 : settings?.dockOffset ?? 10);
   const [layout, setLayout] = useState<LayoutItem[] | null>(null);
+  // Report after the real layout commits, never from the empty Suspense fallback.
+  const ready = useRef(false);
+  useEffect(() => {
+    if (!ready.current && layout && settings) {
+      ready.current = true;
+      void ipc.overlayReady().catch(() => { ready.current = false; });
+    }
+  }, [layout, settings]);
   const [organize, setOrganize] = useState(false);
   useEffect(() => {
     const show = () => setOrganize(true);

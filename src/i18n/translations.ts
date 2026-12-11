@@ -1,18 +1,7 @@
 // Every user-facing string. English is the source of truth for the key set; French lives here, the
 // other eleven languages in ./locales/<lang>.ts. Every dictionary is typed against `en`, so a missing or
 // misspelled key is a compile error; `cargo test --lib i18n` also checks empty values and placeholders.
-import { es } from "./locales/es";
-import { de } from "./locales/de";
-import { tr } from "./locales/tr";
-import { ar } from "./locales/ar";
-import { ja } from "./locales/ja";
 import { pt } from "./locales/pt";
-import { it } from "./locales/it";
-import { ru } from "./locales/ru";
-import { ko } from "./locales/ko";
-import { zh } from "./locales/zh";
-import { nl } from "./locales/nl";
-import { fa } from "./locales/fa";
 
 // Placeholders use `{name}` and are filled by `translate()` in ./index.tsx.
 // Backend-side strings (tray menu, native toasts) live in src-tauri/src/i18n.rs.
@@ -2270,4 +2259,33 @@ const fr: Dictionary = {
   "island.usbRemoved": "Clé USB retirée",
 };
 
-export const TRANSLATIONS: Record<Lang, Dictionary> = { en, fr, es, de, tr, ar, ja, pt, it, ru, ko, zh, nl, fa };
+// Keep the default, fallback and Portuguese dictionaries immediately available.
+export const TRANSLATIONS: Pick<Record<Lang, Dictionary>, "en" | "fr" | "pt"> & Partial<Record<Lang, Dictionary>> = { en, fr, pt };
+const loaders = {
+  es: () => import("./locales/es").then(m => m.es),
+  de: () => import("./locales/de").then(m => m.de),
+  tr: () => import("./locales/tr").then(m => m.tr),
+  ar: () => import("./locales/ar").then(m => m.ar),
+  ja: () => import("./locales/ja").then(m => m.ja),
+  it: () => import("./locales/it").then(m => m.it),
+  ru: () => import("./locales/ru").then(m => m.ru),
+  ko: () => import("./locales/ko").then(m => m.ko),
+  zh: () => import("./locales/zh").then(m => m.zh),
+  nl: () => import("./locales/nl").then(m => m.nl),
+  fa: () => import("./locales/fa").then(m => m.fa),
+};
+const loading = new Map<Lang, Promise<Dictionary>>();
+export function loadDictionary(lang: Lang): Promise<Dictionary> {
+  if (lang === "fr" || lang === "en" || lang === "pt") return Promise.resolve(TRANSLATIONS[lang]);
+  const pending = loading.get(lang);
+  if (pending) return pending;
+  const request = loaders[lang]().then(dictionary => {
+    TRANSLATIONS[lang] = dictionary;
+    return dictionary;
+  }).catch(() => {
+    loading.delete(lang);
+    return en;
+  });
+  loading.set(lang, request);
+  return request;
+}

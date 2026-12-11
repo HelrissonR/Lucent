@@ -17,7 +17,12 @@ export function BoardWidget({ preview, span }: WidgetProps) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (!preview) void invoke("restore_boards").catch(() => setFailed(true));
+    if (preview) return;
+    // Let the dock draw before creating additional WebView2 renderers.
+    const timer = window.setTimeout(() => {
+      void invoke("restore_boards").catch(() => setFailed(true));
+    }, 650);
+    return () => window.clearTimeout(timer);
   }, [preview]);
   return <WidgetCard span={span} title={failed ? t("news.panelFailed") : t("widget.board.desc")}
     onClick={() => !preview && void ipc.openWindow("board").catch(() => setFailed(true))}>

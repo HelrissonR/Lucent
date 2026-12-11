@@ -190,10 +190,9 @@ pub fn init() {
         show_all();
         change_state(previous, false);
         ORIGINAL_STATE.store(previous, Ordering::SeqCst);
-    } else {
-        let state = get_state();
-        ORIGINAL_STATE.store(state & (ABS_AUTOHIDE | ABS_ALWAYSONTOP), Ordering::SeqCst);
     }
+    // No repair needed: avoid a synchronous Explorer round trip during logon.
+    // Both non-native modes capture and persist the original before changing it.
 }
 
 fn capture_original_once() -> u32 {

@@ -134,6 +134,10 @@ pub fn overlay_ready(app: AppHandle, window: WebviewWindow) {
             taskbar::apply(TaskbarMode::parse(&mode));
         }
         window_manager::mark_overlay_ready(&h, &label);
+        if label == "dock" {
+            crate::diagnostics::startup_phase("dock");
+            crate::start_background(&h);
+        }
     });
 }
 

@@ -452,12 +452,15 @@ fn reconcile() {
 /// in the background, then keep it live: shell notifications on both Start Menu `Programs` folders
 /// (interrupt level, ReadDirectoryChangesW underneath) and on the AppsFolder (Store / winget MSIX
 /// installs and removals), debounced 800 ms. `on_change` gets the new list only when it changed.
-pub fn start(snapshot: Vec<AppHit>, on_change: impl Fn(&[AppHit]) + Send + Sync + 'static) {
+pub fn seed(snapshot: Vec<AppHit>, on_change: impl Fn(&[AppHit]) + Send + Sync + 'static) {
     let _ = LISTENER.set(Box::new(on_change));
     if !snapshot.is_empty() {
         let seeded = snapshot.into_iter().map(|h| Entry::new(h.name, h.path, h.kind, h.folder)).collect();
         *INDEX.lock() = Some((Instant::now(), Arc::new(seeded)));
     }
+}
+
+pub fn start_watcher() {
     let _ = std::thread::Builder::new().name("lucent-app-watch".into()).spawn(|| {
         reconcile();
         watch_loop();

@@ -69,7 +69,6 @@ function DockWindow() {
     if (isMiniPlayerDetached()) void ipc.openWindow("mini-player").catch(() => undefined);
   }, []);
   useEffect(() => {
-    const stopHub = startHub({ calendarTicks: true });
     const stopEngine = AutomationEngine.start();
     const offTest = subscribe("automation:test", ({ rule }) => {
       const result = AutomationEngine.test(rule);
@@ -80,7 +79,6 @@ function DockWindow() {
       offTest();
       offReset();
       stopEngine();
-      stopHub();
     };
   }, []);
   return <DockContainer />;
@@ -137,11 +135,12 @@ export default function App() {
   useThemeSync();
   const settings = useSettings();
   const kind = currentWindow();
+  // Begin settings IPC while React is still loading the dock chunk.
+  useEffect(() => kind === "dock" ? startHub({ calendarTicks: true }) : undefined, [kind]);
   useEffect(() => {
     document.documentElement.dataset.window = kind;
-    // The backend keeps dock/toast hidden until the page is up (a cold WebView2 at boot would show
-    // opaque rectangles). Not rAF: a hidden webview never draws a frame.
-    if (kind === "dock" || kind === "toast") void ipc.overlayReady().catch(() => {});
+    // DockContainer reports its own readiness after loading settings and layout.
+    if (kind === "toast") void ipc.overlayReady().catch(() => {});
     // Native context menu would look foreign in every lucent window.
     const block = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest("input, textarea")) e.preventDefault();

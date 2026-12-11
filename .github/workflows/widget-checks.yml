@@ -40,6 +40,14 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run tauri -- build --no-bundle
 
+      - name: Keep normal Windows binary for sign-in validation (no release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lucent-Inicio-Rapido
+          path: src-tauri/target/release/lucent.exe
+          retention-days: 14
+          if-no-files-found: error
+
       - name: Test isolated profile guards
         run: cargo test --manifest-path src-tauri/Cargo.toml --lib --locked --features isolated-test test_profile
       - name: Compile isolated test executable

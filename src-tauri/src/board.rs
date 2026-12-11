@@ -71,7 +71,10 @@ pub async fn restore_boards(app: AppHandle, window: WebviewWindow, state: State<
     for group in load(&state)?.into_iter().filter(|g| g.detached) {
         let label = format!("board-{}", group.id);
         if app.get_webview_window(&label).is_none() {
+            if !enabled(&state) { break; }
+            if !load(&state)?.iter().any(|g| g.id == group.id && g.detached) { continue; }
             window_manager::open_modal(&app, &label, None)?;
+            tokio::time::sleep(std::time::Duration::from_millis(120)).await;
         }
     }
     Ok(())

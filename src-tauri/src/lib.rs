@@ -124,6 +124,16 @@ pub fn refresh_tray_language(app: &AppHandle, language: &str) {
     }
 }
 
+/// Disk scans, UI Automation and remote refreshes should not compete with first layout.
+fn start_background(app: &AppHandle) {
+    static START: std::sync::Once = std::sync::Once::new();
+    START.call_once(|| {
+        win32::app_search::start_watcher();
+        win32::screen_time::start(app.clone());
+        providers::api_poller::start(app.clone());
+    });
+}
+
 pub fn run() {
     #[cfg(feature = "isolated-test")]
     if !test_profile::valid_environment() { return; }
@@ -151,7 +161,11 @@ pub fn run() {
 
     win32::install_crash_guards();
     taskbar::init();
-    win32::guardian::spawn();
+    // Overlap process creation with independent DB/WebView initialization. Join before
+    // setup can reserve screen space or change the taskbar.
+    let guardian = std::thread::Builder::new().name("lucent-guardian-launch".into())
+        .spawn(win32::guardian::spawn);
+    if guardian.is_err() { win32::guardian::spawn(); }
 
     // lucent's async work is a handful of HTTPS polls and short blocking commands: two workers
     // are plenty, and far cheaper than Tokio's default of one thread (and stack) per logical core.
@@ -166,6 +180,7 @@ pub fn run() {
 
     let db = Db::open().expect(r"open %APPDATA%\lucent\lucent.db");
     let settings = Settings::load(&db);
+    diagnostics::startup_phase("settings");
     // Autostart follows the setting (on for a fresh install) and is re-pointed at this exe on every
     // start, so a moved or renamed copy (lucent.exe -> Lucent.exe) keeps launching with Windows.
     // Builds run from cargo's `target\` (dev, e2e) never register implicitly; the Settings toggle still does.
@@ -352,7 +367,9 @@ pub fn run() {
             }
             _ => {}
         })
-        .setup(|app| {
+        .setup(move |app| {
+            if let Ok(worker) = guardian { let _ = worker.join(); }
+            diagnostics::startup_phase("webview");
             let handle = app.handle().clone();
             let settings = handle.state::<AppState>().settings.read().clone();
 
@@ -375,6 +392,7 @@ pub fn run() {
                 if !window_manager::dock_reported() {
                     win32::exit_log("the dock page did not come up within 30 s: the taskbar is left as it is");
                 }
+                start_background(&ready_handle);
                 let h = ready_handle.clone();
                 let _ = ready_handle.run_on_main_thread(move || window_manager::mark_overlay_ready(&h, "dock"));
             });
@@ -437,15 +455,13 @@ pub fn run() {
                 .and_then(|json| serde_json::from_str(&json).ok())
                 .unwrap_or_default();
             let index_handle = handle.clone();
-            win32::app_search::start(snapshot, move |hits| {
+            win32::app_search::seed(snapshot, move |hits| {
                 if let Ok(json) = serde_json::to_string(hits) {
                     let _ = index_handle.state::<AppState>().db.kv_set("app_index", &json);
                 }
                 let _ = index_handle.emit("apps-index-updated", hits.len());
             });
-            win32::screen_time::start(handle.clone());
             win32::telemetry::start(handle.clone());
-            providers::api_poller::start(handle.clone());
             build_tray(&handle, Lang::parse(&settings.language))?;
             app_icon::apply(&handle);
             Ok(())
