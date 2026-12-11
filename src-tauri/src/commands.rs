@@ -42,7 +42,10 @@ pub fn get_settings(state: State<'_, AppState>) -> Settings {
 /// Replace the settings document and apply every side effect of what changed.
 #[tauri::command]
 pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings: Settings) -> Result<Settings, String> {
+    #[cfg(feature = "isolated-test")]
+    { settings.launch_at_login = false; }
     settings.cap_custom_css();
+    settings.normalize_organization();
     let previous = state.settings.read().clone();
     settings.save(&state.db)?;
     *state.settings.write() = settings.clone();
@@ -57,6 +60,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings:
         || previous.dock_all_monitors != settings.dock_all_monitors
         || previous.dock_offset != settings.dock_offset
         || previous.full_width != settings.full_width
+        || previous.dock_auto_fit != settings.dock_auto_fit
         || previous.reserves_space() != settings.reserves_space()
     {
         window_manager::relayout_and_broadcast(&app);
@@ -64,7 +68,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings:
     if previous.search_hotkey != settings.search_hotkey {
         crate::win32::sentinel::set_search_hotkey(settings.search_hotkey);
     }
-    if previous.launch_at_login != settings.launch_at_login {
+    if previous.launch_at_login != settings.launch_at_login && !cfg!(feature = "isolated-test") {
         crate::win32::set_launch_at_login(settings.launch_at_login)?;
     }
     if previous.theme != settings.theme {
@@ -124,12 +128,17 @@ pub fn overlay_ready(app: AppHandle, window: WebviewWindow) {
     // Win32 show + SetWindowPos belong on the main thread.
     let h = app.clone();
     let _ = app.run_on_main_thread(move || {
-        // The main dock's page is up: only now does the taskbar go (see `setup`).
-        if label == "dock" && window_manager::first_dock_report() {
+        // Show the committed dock before potentially slow Explorer calls (AppBar state,
+        // desktop icon snapshot). Recompute work areas after applying the chosen mode.
+        let first = label == "dock" && window_manager::first_dock_report();
+        window_manager::mark_overlay_ready(&h, &label);
+        if first {
+            crate::diagnostics::startup_phase("dock");
             let mode = h.state::<AppState>().settings.read().taskbar_mode.clone();
             taskbar::apply(TaskbarMode::parse(&mode));
+            window_manager::relayout_and_broadcast(&h);
+            crate::start_background(&h);
         }
-        window_manager::mark_overlay_ready(&h, &label);
     });
 }
 
@@ -177,6 +186,7 @@ pub fn restore_taskbar_and_quit(app: AppHandle) {
 /// from a synchronous command deadlocks on Windows.
 #[tauri::command]
 pub async fn open_window(app: AppHandle, label: String, tab: Option<String>) -> Result<(), String> {
+    if crate::board::panel_id(&label).is_some() { return Err("Use desktop_board".into()); }
     window_manager::open_modal(&app, &label, tab.as_deref())
 }
 
@@ -1120,6 +1130,11 @@ pub async fn system_details() -> Result<telemetry::SystemDetails, String> {
     blocking(|| Ok(telemetry::details())).await
 }
 
+#[tauri::command]
+pub async fn network_latency() -> Result<u32, String> {
+    blocking(crate::win32::telemetry::network_latency).await
+}
+
 // ---------------------------------------------------------------------------------------------
 // Microphone, top apps, recent files, sunrise / sunset
 // ---------------------------------------------------------------------------------------------
@@ -1375,8 +1390,6 @@ pub async fn app_recent_files(exe: String) -> Result<Vec<crate::win32::recent::R
 
 // ---------------------------------------------------------------------------------------------
 // File shelf (« Étagère »): paths held in kv.file_shelf
-// ---------------------------------------------------------------------------------------------
-
 const SHELF_KEY: &str = "file_shelf";
 const SHELF_MAX: usize = 64;
 
@@ -1511,4 +1524,26 @@ mod upgrade_tests {
         assert_eq!(recipe_file_name("   "), "recipe");
         assert_eq!(recipe_file_name(&"x".repeat(80)).chars().count(), 60);
     }
+}
+
+
+/// Fixed public RSS sources, requested manually by the News widget.
+#[tauri::command]
+pub async fn news_feed(state: State<'_, AppState>, source: String) -> Result<String, String> {
+    if state.settings.read().disabled_modules.iter().any(|id| id == "news") {
+        return Err("News module is disabled".into());
+    }
+    crate::providers::news::fetch(&source).await
+}
+
+
+#[tauri::command]
+pub fn news_panel_layout(app: AppHandle, window: WebviewWindow, expanded: bool) -> Result<(), String> {
+    crate::win32::window_manager::position_news(&app, &window, expanded, false)
+}
+
+#[tauri::command]
+pub async fn news_article(state: State<'_, AppState>, source: String, url: String) -> Result<String, String> {
+    if state.settings.read().disabled_modules.iter().any(|id| id == "news") { return Err("News module is disabled".into()); }
+    crate::providers::news::article(&source, &url).await
 }

@@ -1,18 +1,7 @@
 // Every user-facing string. English is the source of truth for the key set; French lives here, the
 // other eleven languages in ./locales/<lang>.ts. Every dictionary is typed against `en`, so a missing or
 // misspelled key is a compile error; `cargo test --lib i18n` also checks empty values and placeholders.
-import { es } from "./locales/es";
-import { de } from "./locales/de";
-import { tr } from "./locales/tr";
-import { ar } from "./locales/ar";
-import { ja } from "./locales/ja";
 import { pt } from "./locales/pt";
-import { it } from "./locales/it";
-import { ru } from "./locales/ru";
-import { ko } from "./locales/ko";
-import { zh } from "./locales/zh";
-import { nl } from "./locales/nl";
-import { fa } from "./locales/fa";
 
 // Placeholders use `{name}` and are filled by `translate()` in ./index.tsx.
 // Backend-side strings (tray menu, native toasts) live in src-tauri/src/i18n.rs.
@@ -40,6 +29,86 @@ export const LANGUAGES: Array<{ id: Lang; label: string; locale: string }> = [
 export const DEFAULT_LANG: Lang = "fr";
 
 const en = {
+  "organization.packIcons": "icons in this pack",
+
+  "organization.automaticIcon": "Automatic (suggested)",
+  "organization.nativeIcon": "Original app icon",
+  "organization.searchIcons": "Search icons or themes…",
+  "organization.noIcons": "No icons found.",
+  "organization.librarySource": "Original artwork from ColorfulOS, WhiteSur, Not OneUI and MonoIcon/Lawnicons. HyperOS is monochrome. Missing category artwork uses Lucent symbols.",
+  "organization.chooseIcon": "Choose library icon",
+  "organization.categoryIcon": "Category icon",
+  "organization.categoryIconName": "Icon for {name}",
+  "organization.pinnedSection": "Pinned",
+  "organization.runningSection": "Open",
+
+  "news.panelFailed": "Could not open or adjust the panel. Close it and try again.",
+  "news.backToHeadlines": "Back to headlines",
+  "news.publisher": "Open publisher",
+  "news.reading": "Loading article…",
+  "news.readerSummary": "Showing the content supplied by the feed. The full article may be available on the publisher’s site.",
+  "news.readerContent": "Text made publicly available by the publisher.",
+  "news.readerUnavailable": "This source did not provide readable text here. Use Open publisher.",
+  "news.readerTruncated": "Long text was shortened. The original is available at the publisher.",
+  "news.customize": "Customize panel",
+  "news.transparency": "Panel opacity",
+  "news.textSize": "Reader text size",
+  "news.panelSide": "Panel side",
+
+  "organization.manage": "Groups and icon styles",
+  "organization.category": "Category",
+  "organization.ungrouped": "No group",
+  "organization.pinned": "Pinned",
+  "organization.running": "Running",
+  "organization.pinsRunningDivider": "Pinned apps · Running apps",
+  "organization.groupAndPin": "Add to group and pin in Lucent",
+  "organization.appIconStyle": "App icon style",
+  "organization.inherit": "Follow global style",
+  "organization.original": "Original",
+  "organization.hint": "Create categories, then use right-click menus to move apps and widgets. Deleting a group restores its contents to the dock.",
+  "organization.groupName": "Category name",
+  "organization.create": "Create",
+  "organization.rename": "Rename {name}",
+  "organization.remove": "Remove group {name}; keep its contents",
+  "organization.invalidName": "Use a unique category name (up to 32 characters, 12 groups).",
+  "organization.iconLibrary": "Icon style library",
+  "organization.iconHint": "Four independent artwork collections with different coverage. Unmatched apps retain their original artwork without background restyling. Choose an icon from each app menu.",
+  "organization.collectionHint": "Apps and widgets in this category. Use right-click to move or remove an item.",
+  "organization.empty": "This group is empty. Assign apps or widgets from their right-click menu.",
+  "widget.collection.name": "Group",
+  "widget.collection.desc": "Your apps and widgets together in custom categories",
+
+  "news.topicLabel": "News topic",
+  "news.topic.all": "All six topics",
+  "news.topic.technology": "Technology",
+  "news.topic.concursos": "Public job exams",
+  "news.topic.ai": "Artificial intelligence",
+  "news.topic.cars": "Cars",
+  "news.topic.motorcycles": "Motorcycles",
+  "news.topic.streaming": "Cinema and streaming",
+  "news.topic.custom": "Custom JSON Feed",
+  "news.manualHint": "Choose a topic and press Refresh. No automatic polling. Your topic choice is remembered.",
+  "news.partial": "{count} source(s) could not load. Showing the available headlines.",
+  "news.failed": "Could not load the selected source(s). Try again later.",
+  "news.editalHint": "For job exams, confirm deadlines and requirements in the official notice.",
+
+  "widget.refresh": "Refresh",
+  "storage.unavailable": "Disk information unavailable",
+  "storage.used": "{used} used · {percent}%",
+  "storage.low": "Low disk space",
+  "widget.board.name": "Desktop containers",
+  "widget.board.desc": "Group files and folders without moving them",
+  "widget.news.name": "News",
+  "widget.news.desc": "Manual news: technology, exams, AI, cars, motorcycles and streaming",
+  "widget.ip-camera.name": "IP camera snapshot",
+  "widget.ip-camera.desc": "Manually load a credential-free HTTPS JPEG or PNG snapshot",
+  "remote.endpoint": "HTTPS endpoint",
+  "remote.newsHint": "JSON Feed 1 / 1.1 with CORS enabled. Manual refresh only. No credentials or query parameters; address stays in memory.",
+  "remote.cameraHint": "HTTPS JPEG/PNG snapshot with CORS and a valid certificate. Manual capture, no live video, RTSP or authentication. Address stays in memory.",
+  "remote.failed": "Could not load. Check HTTPS, CORS, format and size (feed 512 KiB; image 4 MiB). Credentials, query parameters and redirects are unsupported.",
+  "remote.updated": "Last manual update: {time}",
+  "remote.empty": "No supported headlines in this feed.",
+
   "widget.day-timeline.name": "Day Timeline",
   "widget.day-timeline.desc": "Today's events on a line, with a marker for now",
   "widget.mic.name": "Microphone",
@@ -471,6 +540,11 @@ const en = {
   "network.ethernet": "{name} · Connected",
   "network.wifi": "{name} · Connected",
   "network.offline": "Offline",
+  "network.testLatency": "Test latency",
+  "network.testingLatency": "Testing…",
+  "network.retryLatency": "Retry test",
+  "network.latencyMs": "{ms} ms",
+  "network.latencyFailed": "No response",
   "metric.cpu": "CPU",
   "metric.ram": "RAM",
   "metric.temp": "CPU Temp",
@@ -1072,6 +1146,86 @@ export type TranslationKey = keyof typeof en;
 export type Dictionary = Record<TranslationKey, string>;
 
 const fr: Dictionary = {
+  "organization.packIcons": "icons in this pack",
+
+  "organization.automaticIcon": "Automatic (suggested)",
+  "organization.nativeIcon": "Original app icon",
+  "organization.searchIcons": "Search icons or themes…",
+  "organization.noIcons": "No icons found.",
+  "organization.librarySource": "Original artwork from ColorfulOS, WhiteSur, Not OneUI and MonoIcon/Lawnicons. HyperOS is monochrome. Missing category artwork uses Lucent symbols.",
+  "organization.chooseIcon": "Choose library icon",
+  "organization.categoryIcon": "Category icon",
+  "organization.categoryIconName": "Icon for {name}",
+  "organization.pinnedSection": "Pinned",
+  "organization.runningSection": "Open",
+
+  "news.panelFailed": "Could not open or adjust the panel. Close it and try again.",
+  "news.backToHeadlines": "Back to headlines",
+  "news.publisher": "Open publisher",
+  "news.reading": "Loading article…",
+  "news.readerSummary": "Showing the content supplied by the feed. The full article may be available on the publisher’s site.",
+  "news.readerContent": "Text made publicly available by the publisher.",
+  "news.readerUnavailable": "This source did not provide readable text here. Use Open publisher.",
+  "news.readerTruncated": "Long text was shortened. The original is available at the publisher.",
+  "news.customize": "Customize panel",
+  "news.transparency": "Panel opacity",
+  "news.textSize": "Reader text size",
+  "news.panelSide": "Panel side",
+
+  "organization.manage": "Groups and icon styles",
+  "organization.category": "Category",
+  "organization.ungrouped": "No group",
+  "organization.pinned": "Pinned",
+  "organization.running": "Running",
+  "organization.pinsRunningDivider": "Pinned apps · Running apps",
+  "organization.groupAndPin": "Add to group and pin in Lucent",
+  "organization.appIconStyle": "App icon style",
+  "organization.inherit": "Follow global style",
+  "organization.original": "Original",
+  "organization.hint": "Create categories, then use right-click menus to move apps and widgets. Deleting a group restores its contents to the dock.",
+  "organization.groupName": "Category name",
+  "organization.create": "Create",
+  "organization.rename": "Rename {name}",
+  "organization.remove": "Remove group {name}; keep its contents",
+  "organization.invalidName": "Use a unique category name (up to 32 characters, 12 groups).",
+  "organization.iconLibrary": "Icon style library",
+  "organization.iconHint": "Four independent artwork collections with different coverage. Unmatched apps retain their original artwork without background restyling. Choose an icon from each app menu.",
+  "organization.collectionHint": "Apps and widgets in this category. Use right-click to move or remove an item.",
+  "organization.empty": "This group is empty. Assign apps or widgets from their right-click menu.",
+  "widget.collection.name": "Group",
+  "widget.collection.desc": "Your apps and widgets together in custom categories",
+
+  "news.topicLabel": "News topic",
+  "news.topic.all": "All six topics",
+  "news.topic.technology": "Technology",
+  "news.topic.concursos": "Public job exams",
+  "news.topic.ai": "Artificial intelligence",
+  "news.topic.cars": "Cars",
+  "news.topic.motorcycles": "Motorcycles",
+  "news.topic.streaming": "Cinema and streaming",
+  "news.topic.custom": "Custom JSON Feed",
+  "news.manualHint": "Choose a topic and press Refresh. No automatic polling. Your topic choice is remembered.",
+  "news.partial": "{count} source(s) could not load. Showing the available headlines.",
+  "news.failed": "Could not load the selected source(s). Try again later.",
+  "news.editalHint": "For job exams, confirm deadlines and requirements in the official notice.",
+
+  "widget.refresh": "Refresh",
+  "storage.unavailable": "Disk information unavailable",
+  "storage.used": "{used} used · {percent}%",
+  "storage.low": "Low disk space",
+  "widget.board.name": "Desktop containers",
+  "widget.board.desc": "Group files and folders without moving them",
+  "widget.news.name": "News",
+  "widget.news.desc": "Manual news: technology, exams, AI, cars, motorcycles and streaming",
+  "widget.ip-camera.name": "IP camera snapshot",
+  "widget.ip-camera.desc": "Manually load a credential-free HTTPS JPEG or PNG snapshot",
+  "remote.endpoint": "HTTPS endpoint",
+  "remote.newsHint": "JSON Feed 1 / 1.1 with CORS enabled. Manual refresh only. No credentials or query parameters; address stays in memory.",
+  "remote.cameraHint": "HTTPS JPEG/PNG snapshot with CORS and a valid certificate. Manual capture, no live video, RTSP or authentication. Address stays in memory.",
+  "remote.failed": "Could not load. Check HTTPS, CORS, format and size (feed 512 KiB; image 4 MiB). Credentials, query parameters and redirects are unsupported.",
+  "remote.updated": "Last manual update: {time}",
+  "remote.empty": "No supported headlines in this feed.",
+
   "widget.day-timeline.name": "Fil de la journée",
   "widget.day-timeline.desc": "Les événements du jour sur une ligne, avec l'heure actuelle",
   "widget.mic.name": "Micro",
@@ -1503,6 +1657,11 @@ const fr: Dictionary = {
   "network.ethernet": "{name} · Connecté",
   "network.wifi": "{name} · Connecté",
   "network.offline": "Déconnecté",
+  "network.testLatency": "Tester la latence",
+  "network.testingLatency": "Test en cours…",
+  "network.retryLatency": "Réessayer",
+  "network.latencyMs": "{ms} ms",
+  "network.latencyFailed": "Aucune réponse",
   "metric.cpu": "CPU",
   "metric.ram": "RAM",
   "metric.temp": "Temp. CPU",
@@ -2100,4 +2259,33 @@ const fr: Dictionary = {
   "island.usbRemoved": "Clé USB retirée",
 };
 
-export const TRANSLATIONS: Record<Lang, Dictionary> = { en, fr, es, de, tr, ar, ja, pt, it, ru, ko, zh, nl, fa };
+// Keep the default, fallback and Portuguese dictionaries immediately available.
+export const TRANSLATIONS: Pick<Record<Lang, Dictionary>, "en" | "fr" | "pt"> & Partial<Record<Lang, Dictionary>> = { en, fr, pt };
+const loaders = {
+  es: () => import("./locales/es").then(m => m.es),
+  de: () => import("./locales/de").then(m => m.de),
+  tr: () => import("./locales/tr").then(m => m.tr),
+  ar: () => import("./locales/ar").then(m => m.ar),
+  ja: () => import("./locales/ja").then(m => m.ja),
+  it: () => import("./locales/it").then(m => m.it),
+  ru: () => import("./locales/ru").then(m => m.ru),
+  ko: () => import("./locales/ko").then(m => m.ko),
+  zh: () => import("./locales/zh").then(m => m.zh),
+  nl: () => import("./locales/nl").then(m => m.nl),
+  fa: () => import("./locales/fa").then(m => m.fa),
+};
+const loading = new Map<Lang, Promise<Dictionary>>();
+export function loadDictionary(lang: Lang): Promise<Dictionary> {
+  if (lang === "fr" || lang === "en" || lang === "pt") return Promise.resolve(TRANSLATIONS[lang]);
+  const pending = loading.get(lang);
+  if (pending) return pending;
+  const request = loaders[lang]().then(dictionary => {
+    TRANSLATIONS[lang] = dictionary;
+    return dictionary;
+  }).catch(() => {
+    loading.delete(lang);
+    return en;
+  });
+  loading.set(lang, request);
+  return request;
+}

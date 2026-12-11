@@ -3,13 +3,16 @@
 // Re-listed on WM_DEVICECHANGE (`usb:changed`), never polled.
 
 import { HardDriveDownload, Usb } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Popover, ProgressBar } from "../components/ui";
 import { useI18n } from "../i18n";
 import { formatGb } from "../lib/format";
 import { errorMessage, ipc, subscribe } from "../lib/ipc";
+import { requestGate, sharedFlight } from "../lib/widgetRequests";
 import { useLocalState } from "../lib/hooks";
 import type { UsbDrive, WidgetProps } from "../types/lucent";
+
+const ejectActions = sharedFlight();
 
 const GB = 1024 ** 3;
 const SAMPLE: UsbDrive[] = [{ id: "sample", letter: "E:", label: "Kingston USB", freeBytes: 21.4 * GB, totalBytes: 28.8 * GB }];
@@ -18,31 +21,38 @@ const SAMPLE: UsbDrive[] = [{ id: "sample", letter: "E:", label: "Kingston USB",
 export function useUsbDrives(preview = false) {
   const { t } = useI18n();
   const [drives, setDrives] = useState<UsbDrive[] | null>(preview ? SAMPLE : null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const busy = useSyncExternalStore(ejectActions.subscribe, ejectActions.snapshot);
   const [error, setError] = useState<string | null>(null);
 
+  const requests = useRef(requestGate());
   const load = useCallback(() => {
-    void ipc.usbDrives().then(setDrives).catch((e) => setError(errorMessage(e)));
-  }, []);
+    if (preview) return;
+    const id = requests.current.next();
+    void ipc.usbDrives().then((result) => {
+      if (!requests.current.current(id)) return;
+      setDrives(result);
+      setError(null);
+    }).catch((e) => { if (requests.current.current(id)) setError(errorMessage(e)); });
+  }, [preview]);
   useEffect(() => {
     if (preview) return;
     load();
-    return subscribe("usb:changed", load);
+    const unsubscribe = subscribe("usb:changed", load);
+    return () => { requests.current.next(); unsubscribe(); };
   }, [preview, load]);
 
-  const eject = (drive: UsbDrive) => {
-    setBusy(drive.id);
+  const eject = (drive: UsbDrive) => ejectActions.run(drive.id, async () => {
+    if (preview) return;
     setError(null);
-    ipc
+    await ipc
       .usbEject(drive.id)
       .then(() => {
         void ipc.pushToast({ id: `usb-${Date.now()}`, kind: "system", title: t("usb.safe"), subtitle: `${drive.label || t("usb.drive")} (${drive.letter})` });
         load();
       })
-      .catch((e) => setError(errorMessage(e) === "Device is currently in use" ? t("usb.inUse") : errorMessage(e)))
-      .finally(() => setBusy(null));
-  };
-  return { drives, busy, error, eject };
+      .catch((e) => setError(errorMessage(e) === "Device is currently in use" ? t("usb.inUse") : errorMessage(e)));
+  });
+  return { drives, busy, error, eject, refresh: load };
 }
 
 /** One row per drive: name + letter, used space, Eject. */
@@ -74,13 +84,13 @@ export function UsbEjectWidget({ instance, preview }: WidgetProps) {
   const { t } = useI18n();
   const ref = useRef<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
-  const { drives, busy, error, eject } = useUsbDrives(preview);
+  const { drives, busy, error, eject, refresh } = useUsbDrives(preview);
   const [hideEmpty, setHideEmpty] = useLocalState(`winglass.usb.hideEmpty.${instance.instanceId}`, false);
 
   const list = drives ?? [];
   const count = list.length;
   // Optional: no pill at all while nothing is plugged in (and its flyout closed).
-  if (!preview && hideEmpty && count === 0 && !open) return null;
+  if (!preview && hideEmpty && count === 0 && !open && !error) return null;
 
   return (
     <>
@@ -104,7 +114,7 @@ export function UsbEjectWidget({ instance, preview }: WidgetProps) {
         )}
       </div>
       <Popover anchor={ref} open={open} onClose={() => setOpen(false)} width={300} testId="usb-flyout">
-        <div className="mb-2 font-semibold">{t("widget.usb.name")}</div>
+        <div className="mb-2 flex items-center justify-between font-semibold">{t("widget.usb.name")}<button type="button" className="lb-icon-btn lb-focus px-2 text-[11px]" disabled={busy !== null || preview} onClick={refresh}>{t("widget.refresh")}</button></div>
         {error && <div className="mb-2 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{error}</div>}
         {drives === null ? (
           <div className="py-5 text-center text-[12px] lb-muted">{t("common.loading")}</div>

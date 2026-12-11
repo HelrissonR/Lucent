@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import { sections, dropTarget } from "../src/lib/desktopBoard.ts";
+const paths = ["C:\\a.PDF","D:\\a.pdf","C:\\b.docx","D:\\x.JPG","D:\\folder","C:\\.gitignore"];
+const group = {id: 12, name:"Work", paths, sort:"extension"};
+assert.equal(new Map(sections(group,true,"")).get(".pdf").length,2);
+assert.equal(new Map(sections(group,true,"")).get("Sem extensão").length,2);
+assert.equal(new Map(sections({...group,sort:"category"},true,"")).get("Documentos").length,3);
+assert.equal(sections(group,true,".jPg")[0][1][0],paths[3]);
+assert.deepEqual(sections({...group,sort:"manual"},true,""),[["",paths]]);
+const many = [group,{...group,id:17}];
+assert.equal(dropTarget(17,12,many),17);
+assert.equal(dropTarget(undefined,NaN,[group]),12);
+assert.equal(dropTarget(undefined,NaN,many),undefined);
+assert.equal(dropTarget(undefined,12,many),12);
+console.log("Desktop drop routing, categories, extensions and manual order passed");

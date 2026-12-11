@@ -145,6 +145,14 @@ export interface Settings {
   appOrder: string[];
   /** How many app icons the dock shows (0 = all). */
   appsMax: number;
+  dockGroups?: { id: string; name: string; icon?: string }[];
+  appGroups?: Record<string, string>;
+  iconStyle?: string;
+  appIconStyles?: Record<string, string>;
+  appLibraryIcons?: Record<string, string>;
+  newsOpacity?: number;
+  newsFontSize?: number;
+  newsSide?: string;
   /** Percent per wheel notch over a dock app icon: 1, 2 or 5. */
   appVolumeStep: number;
   /** A lone Windows key press opens Lucent search instead of Start. */
@@ -159,6 +167,7 @@ export interface Settings {
   dockOffset: number;
   /** Top / bottom dock spans the whole screen edge with square corners, flush with it, like the Windows taskbar. */
   fullWidth: boolean;
+  dockAutoFit?: boolean;
   /** « Contour », every theme: border, inner lip, tile rings and glass rim on the bar (on by default). */
   barOutline: boolean;
   /** Clock format: "auto" follows the language, "12h" / "24h" in any language. */
@@ -260,12 +269,17 @@ export interface LayoutItem {
   instanceId: string;
   widgetId: string;
   span: Span;
+  groupId?: string;
+  collectionId?: string;
 }
 
 export interface WidgetProps {
   instance: LayoutItem;
   span: Span;
   preview?: boolean;
+  availableGroupIds?: string[];
+  inCollection?: boolean;
+  onWidgetContextMenu?: (instanceId: string, x: number, y: number) => void;
 }
 
 export interface WidgetDefinition {

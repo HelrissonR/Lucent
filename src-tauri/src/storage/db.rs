@@ -39,10 +39,15 @@ pub struct ScreenTimeDay {
 }
 
 pub fn data_dir() -> PathBuf {
+    #[cfg(feature = "isolated-test")]
+    { return crate::test_profile::directory().expect("test profile validated at startup").join("Roaming").join("lucent"); }
+    #[cfg(not(feature = "isolated-test"))]
+    {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(std::env::temp_dir);
     base.join("lucent")
+    }
 }
 
 /// Former names, newest first: (`%APPDATA%` folder = db file stem, WebView2 identifier).

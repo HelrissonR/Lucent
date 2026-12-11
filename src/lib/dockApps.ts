@@ -34,3 +34,18 @@ export function moveId(ids: readonly string[], from: number, to: number): string
   if (moved !== undefined) next.splice(Math.max(0, Math.min(to, next.length)), 0, moved);
   return next;
 }
+
+/** Pin metadata survives while open. Only closed pins occupy the pinned section. */
+export function sectionApps<T extends { id: string; pinnedPath: string | null; windows: unknown[] }>(apps: T[], order: readonly string[], max = 0): T[] {
+  const sorted = orderApps(apps, order);
+  const next = [...sorted.filter((a) => a.pinnedPath !== null && !a.windows.length), ...sorted.filter((a) => a.windows.length > 0)];
+  return max > 0 ? next.slice(0, max) : next;
+}
+
+/** Reorder a visible subset without dropping or moving entries outside that subset. */
+export function reorderVisible(order: string[], visible: string[], from: number, to: number): string[] {
+  const moved = moveId(visible, from, to);
+  const selected = new Set(visible);
+  let index = 0;
+  return order.map((id) => selected.has(id) ? moved[index++] : id);
+}

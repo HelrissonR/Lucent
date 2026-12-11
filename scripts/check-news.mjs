@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import { mergeNews, NEWS_TOPICS } from '../src/lib/news.ts';
+assert.equal(NEWS_TOPICS.length,6);
+const a={title:'Tech',url:'https://example.com/one',source:'technology',published:null};
+const b={title:'AI',url:'https://example.com/two',source:'ai',published:null};
+assert.deepEqual(mergeNews([[a,a],[b]]).map(x=>x.title),['Tech','AI']);
+assert.equal(mergeNews([Array.from({length:30},(_,i)=>({...a,url:'https://example.com/'+i}))]).length,20);
+assert.deepEqual(mergeNews([[],[b]]),[b]);
+console.log('news topic merge checks passed');
+
+import { DOMParser as XmlParser } from '@xmldom/xmldom';
+import { parseNewsXml } from '../src/lib/news.ts';
+globalThis.DOMParser = class extends XmlParser { constructor(){super({onError:(_level,message)=>{throw new Error(message);}});} };
+const rss='<rss><channel><item><title><![CDATA[IA & tecnologia]]></title><link>https://example.com/news</link><pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate></item><item><title>Bad</title><link>javascript:alert(1)</link></item></channel></rss>';
+const parsed=parseNewsXml(rss,'fixture');
+assert.equal(parsed.length,1);
+assert.equal(parsed[0].title,'IA & tecnologia');
+assert.equal(parsed[0].published,'2026-12-08T10:00:00.000Z');
+assert.throws(()=>parseNewsXml('<rss><unclosed>','fixture'));
+assert.throws(()=>parseNewsXml('<!DOCTYPE rss [<!ENTITY x SYSTEM "file:///secret">]><rss><channel/></rss>','fixture'));
+assert.throws(()=>parseNewsXml('<html><body>not a feed</body></html>','fixture'));
+assert.throws(()=>parseNewsXml('x'.repeat(2*1024*1024+1),'fixture'));
+const atom='<feed xmlns="http://www.w3.org/2005/Atom"><entry><title>A &amp; B</title><link rel="self" href="https://example.com/feed"/><link href="https://example.com/a"/><updated>2026-12-08T10:00:00Z</updated></entry></feed>';
+assert.equal(parseNewsXml(atom,'fixture')[0].title,'A & B');
+assert.equal(parseNewsXml(atom,'fixture')[0].url,'https://example.com/a');
+assert.equal(parseNewsXml('<rss><channel><item><title>X</title><link>https://user:pass@example.com/</link></item></channel></rss>','fixture').length,0);
+assert.equal(parseNewsXml('<rss><channel><item><title>X</title><link>https://example.com/x</link><pubDate>nonsense</pubDate></item></channel></rss>','fixture')[0].published,null);
+console.log('news XML safety and parsing checks passed (local DOM implementation, not a browser UI test)');
+
+import { readerText, illustrationUrl } from '../src/lib/news.ts';
+assert.equal(readerText('<p>Hello &amp; world</p><script>alert(1)</script><p>Next<br>line</p>'),'Hello & world\n\nNext\nline');
+assert.equal(illustrationUrl('http://example.com/a.jpg'),null);
+assert.equal(illustrationUrl('https://user:pass@example.com/a.jpg'),null);
+assert.equal(illustrationUrl('https://localhost/a.jpg'),null);
+assert.equal(illustrationUrl('https://example.com/a.svg'),null);
+assert.equal(illustrationUrl('https://example.com/a.jpg'),'https://example.com/a.jpg');
+const rich=parseNewsXml('<rss xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><item><title>Reader</title><link>https://example.com/story</link><description>Summary</description><content:encoded><![CDATA[<p>Full &amp; safe</p><img src="https://example.com/a.jpg"><script>bad()</script>]]></content:encoded></item></channel></rss>','fixture');
+assert.equal(rich[0].body,'Full & safe');
+assert.equal(rich[0].bodyKind,'content');
+assert.equal(rich[0].image,'https://example.com/a.jpg');
+console.log('news reader extraction checks passed');
+
+import { articleText } from '../src/lib/news.ts';
+const paragraph='A public article paragraph with enough readable text to distinguish an article from a title. '.repeat(3);
+assert.equal(articleText('<html><nav>ignore</nav><article><h1>Title</h1><p>'+paragraph+'</p><script>bad()</script></article></html>'),paragraph.trim());
+assert.equal(articleText('<html><h1>No article content</h1></html>'),null);
+assert.equal(articleText('<article><p>Short</p></article>'),null);
+console.log('public article text extraction checks passed');

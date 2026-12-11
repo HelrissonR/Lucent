@@ -1,0 +1,63 @@
+name: widget checks
+on:
+  push:
+    branches: [feature/widget-improvements]
+  pull_request:
+    branches: [main]
+concurrency:
+  group: widget-checks-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  windows:
+    if: github.repository == 'HelrissonR/Lucent'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/src-tauri/target
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Widget and existing frontend checks
+        shell: pwsh
+        run: |
+          Get-ChildItem scripts/check-*.mjs | ForEach-Object {
+            node $_.FullName
+            if ($LASTEXITCODE -ne 0) { throw "Failed: $($_.Name)" }
+          }
+      - run: npm run build
+      - run: cargo test --manifest-path src-tauri/Cargo.toml --lib --locked
+      - name: Compile Windows Tauri executable without packaging or release
+        if: ${{ !cancelled() }}
+        run: npm run tauri -- build --no-bundle
+
+      - name: Keep normal Windows binary for sign-in validation (no release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lucent-Inicio-Rapido
+          path: src-tauri/target/release/lucent.exe
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Test isolated profile guards
+        run: cargo test --manifest-path src-tauri/Cargo.toml --lib --locked --features isolated-test test_profile
+      - name: Compile isolated test executable
+        run: npm run tauri -- build --no-bundle --features isolated-test --config scripts/widget-test.tauri.json
+      - name: Package portable widget test
+        run: python scripts/package-widget-test.py src-tauri/target/release/lucent.exe widget-test-package
+      - name: Save test package (no release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lucent-Teste-Widgets
+          path: widget-test-package/Lucent-Teste-Widgets.zip
+          retention-days: 14
+          if-no-files-found: error

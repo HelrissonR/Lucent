@@ -15,6 +15,8 @@ import { installActivityTrail, installErrorReporter } from "./lib/reportErrors";
 
 // One chunk per window: each WebView2 renderer parses and keeps only the code it shows (the toast
 // window no longer carries Settings, the widget registry or the motion studio).
+const Board = lazy(() => import("./widgets/DesktopBoard"));
+const NewsPanel = lazy(() => import("./widgets/NewsWidget").then((m) => ({ default: m.NewsPanel })));
 const DockContainer = lazy(() => import("./components/DockContainer").then((m) => ({ default: m.DockContainer })));
 const MotionVideoStudio = lazy(() => import("./components/MotionVideoStudio").then((m) => ({ default: m.MotionVideoStudio })));
 const SettingsModal = lazy(() => import("./components/SettingsModal").then((m) => ({ default: m.SettingsModal })));
@@ -22,12 +24,13 @@ const SetupWizard = lazy(() => import("./components/SetupWizard").then((m) => ({
 const ToastOverlay = lazy(() => import("./components/ToastOverlay").then((m) => ({ default: m.ToastOverlay })));
 const WidgetPickerModal = lazy(() => import("./components/WidgetPickerModal").then((m) => ({ default: m.WidgetPickerModal })));
 
-export type WindowKind = "dock" | "toast" | "picker" | "settings" | "setup" | "mini-player" | "motion";
+export type WindowKind = "dock" | "toast" | "picker" | "settings" | "setup" | "mini-player" | "motion" | "news" | "board";
 
 export function currentWindow(): WindowKind {
   const w = new URLSearchParams(window.location.search).get("window");
+  if (w?.startsWith("board-")) return "board";
   if (w?.startsWith("motio")) return "motion";
-  if (w === "toast" || w === "picker" || w === "settings" || w === "setup" || w === "mini-player" || w === "motion") return w;
+  if (w === "toast" || w === "picker" || w === "settings" || w === "setup" || w === "mini-player" || w === "motion" || w === "board" || w === "news") return w;
   const isTauri = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
   if (!isTauri && w !== "dock") return "motion";
   return "dock";
@@ -66,7 +69,6 @@ function DockWindow() {
     if (isMiniPlayerDetached()) void ipc.openWindow("mini-player").catch(() => undefined);
   }, []);
   useEffect(() => {
-    const stopHub = startHub({ calendarTicks: true });
     const stopEngine = AutomationEngine.start();
     const offTest = subscribe("automation:test", ({ rule }) => {
       const result = AutomationEngine.test(rule);
@@ -77,7 +79,6 @@ function DockWindow() {
       offTest();
       offReset();
       stopEngine();
-      stopHub();
     };
   }, []);
   return <DockContainer />;
@@ -120,6 +121,9 @@ function WindowContent({ kind }: { kind: WindowKind }) {
           <MiniPlayer />
         </PlainWindow>
       );
+    case "board": return <PlainWindow><Board /></PlainWindow>;
+    case "news":
+      return <PlainWindow><NewsPanel /></PlainWindow>;
     case "motion":
       return <MotionVideoStudio />;
     default:
@@ -131,11 +135,12 @@ export default function App() {
   useThemeSync();
   const settings = useSettings();
   const kind = currentWindow();
+  // Begin settings IPC while React is still loading the dock chunk.
+  useEffect(() => kind === "dock" ? startHub({ calendarTicks: true }) : undefined, [kind]);
   useEffect(() => {
     document.documentElement.dataset.window = kind;
-    // The backend keeps dock/toast hidden until the page is up (a cold WebView2 at boot would show
-    // opaque rectangles). Not rAF: a hidden webview never draws a frame.
-    if (kind === "dock" || kind === "toast") void ipc.overlayReady().catch(() => {});
+    // DockContainer reports its own readiness after loading settings and layout.
+    if (kind === "toast") void ipc.overlayReady().catch(() => {});
     // Native context menu would look foreign in every lucent window.
     const block = (e: MouseEvent) => {
       if (!(e.target as HTMLElement).closest("input, textarea")) e.preventDefault();

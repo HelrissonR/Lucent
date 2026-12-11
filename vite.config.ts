@@ -23,7 +23,7 @@ export default defineConfig(() => ({
   },
   build: {
     target: "es2022",
-    // shortcut: all 14 UI languages ship in the main chunk (read from disk, no network); lazy-load the locales if it passes this.
+    // Secondary dictionaries are local chunks, loaded only when selected.
     chunkSizeWarningLimit: 1100,
   },
 }));

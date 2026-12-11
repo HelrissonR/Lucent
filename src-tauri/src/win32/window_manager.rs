@@ -91,7 +91,7 @@ pub struct DockLayout {
 }
 
 /// Physical-pixel rectangle (monitor bounds or a window placement).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct MonitorRect {
     pub x: i32,
     pub y: i32,
@@ -362,6 +362,9 @@ pub fn modal_spec(label: &str, lang: Lang) -> Option<(f64, f64, &'static str)> {
         "setup" => Some((760.0, 640.0, "Lucent Setup")),
         // Music tile detached from the dock (« Détacher »): dragged anywhere, position kept by the page.
         "mini-player" => Some((330.0, 60.0, "Lucent Music")),
+        name if crate::board::panel_id(name).is_some() => Some((350.0, 310.0, "Lucent • Containers")),
+        "board" => Some((540.0, 460.0, "Lucent • Containers")),
+        "news" => Some((400.0, 800.0, "Lucent News")),
         _ => None,
     }
 }
@@ -369,6 +372,12 @@ pub fn modal_spec(label: &str, lang: Lang) -> Option<(f64, f64, &'static str)> {
 /// App URL of a modal window; `tab` (settings only) is restricted to a plain identifier.
 pub fn modal_url(label: &str, tab: Option<&str>) -> String {
     let mut url = format!("index.html?window={label}");
+    if label == "news" {
+        if let Some(id) = tab.filter(|id| !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')) {
+            url.push_str("&instance="); url.push_str(id);
+        }
+        return url;
+    }
     if let Some(tab) = tab.filter(|t| !t.is_empty() && t.len() <= 32 && t.chars().all(|c| c.is_ascii_alphanumeric())) {
         url.push_str("&tab=");
         url.push_str(tab);
@@ -382,7 +391,51 @@ fn shared_browser_args(app: &AppHandle) -> Option<String> {
     app.config().app.windows.iter().find_map(|w| w.additional_browser_args.clone())
 }
 
+pub fn news_geometry(work: MonitorRect, scale: f64, expanded: bool, left: bool) -> MonitorRect {
+    let width = ((if expanded { 1040.0 } else { 400.0 }) * scale).round().max(1.0).min(work.width as f64) as u32;
+    MonitorRect { x: if left { work.x } else { work.x + (work.width - width) as i32 }, y: work.y, width, height: work.height }
+}
+
+pub fn position_news(app: &AppHandle, window: &WebviewWindow, expanded: bool, follow_cursor: bool) -> Result<(), String> {
+    if window.label() != "news" { return Err("only the News panel can be resized".into()); }
+    let cursor_monitor = if follow_cursor { app.cursor_position().ok().and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten()) } else { None };
+    let monitor = cursor_monitor.or_else(|| window.current_monitor().ok().flatten()).or_else(|| pick_monitor(app, None)).ok_or("no monitor available")?;
+    let work = monitor.work_area();
+    let area = MonitorRect { x: work.position.x, y: work.position.y, width: work.size.width, height: work.size.height };
+    let left = app.state::<AppState>().settings.read().news_side == "left";
+    place(window, news_geometry(area, monitor.scale_factor(), expanded, left));
+    Ok(())
+}
+
 fn center_and_show(app: &AppHandle, window: &WebviewWindow) {
+    if let Some(id) = crate::board::panel_id(window.label()) {
+        if let Some(monitor) = pick_monitor(app, None) {
+            let saved = app.state::<AppState>().db.kv_get(window.label())
+                .and_then(|json| serde_json::from_str::<MonitorRect>(&json).ok());
+            let monitors = app.available_monitors().unwrap_or_default();
+            let target = saved.and_then(|r| monitors.iter().find(|m| {
+                let w = m.work_area();
+                r.x >= w.position.x && r.y >= w.position.y
+                    && r.x < w.position.x.saturating_add_unsigned(w.size.width)
+                    && r.y < w.position.y.saturating_add_unsigned(w.size.height)
+            })).unwrap_or(&monitor);
+            let work = target.work_area();
+            let bounds = MonitorRect { x: work.position.x, y: work.position.y, width: work.size.width, height: work.size.height };
+            let offset = 30 + (id % 8) as i32 * 32;
+            let size = window.outer_size().unwrap_or(PhysicalSize::new(350, 310));
+            let rect = saved.unwrap_or(MonitorRect { x: bounds.x + offset, y: bounds.y + offset, width: size.width, height: size.height });
+            place(window, crate::board::fit(rect, bounds));
+        }
+        let _ = window.set_always_on_bottom(true);
+        let _ = window.show();
+        return;
+    }
+    if window.label() == "news" {
+        let expanded = window.inner_size().ok().zip(window.scale_factor().ok()).is_some_and(|(size, scale)| size.width as f64 / scale > 600.0);
+        let _ = position_news(app, window, expanded, true);
+        let _ = window.show(); let _ = window.unminimize(); let _ = window.set_focus();
+        return;
+    }
     let preferred = app.state::<AppState>().settings.read().monitor.clone();
     if let Some(monitor) = pick_monitor(app, preferred.as_deref()) {
         if let Ok(size) = window.outer_size() {
@@ -410,6 +463,10 @@ pub fn open_modal(app: &AppHandle, label: &str, tab: Option<&str>) -> Result<(),
         if let Some(tab) = tab {
             let _ = app.emit_to(label, "settings:navigate", tab);
         }
+        if label == "board" || crate::board::panel_id(label).is_some() {
+            window.unminimize().map_err(|e| e.to_string())?;
+            return window.set_focus().map_err(|e| e.to_string());
+        }
         center_and_show(app, &window);
         return Ok(());
     }
@@ -434,7 +491,7 @@ fn build_modal(app: &AppHandle, label: &str, tab: Option<&str>, width: f64, heig
         .inner_size(width, height)
         .decorations(false)
         .transparent(true)
-        .always_on_top(true)
+        .always_on_top(label != "board" && crate::board::panel_id(label).is_none())
         .skip_taskbar(true)
         .shadow(false)
         .resizable(false)
@@ -442,6 +499,9 @@ fn build_modal(app: &AppHandle, label: &str, tab: Option<&str>, width: f64, heig
         .visible(false);
     if let Some(args) = shared_browser_args(app) {
         builder = builder.additional_browser_args(&args);
+    }
+    if label == "board" || crate::board::panel_id(label).is_some() {
+        builder = builder.resizable(true).min_inner_size(270.0, 190.0);
     }
     let window = builder.build().map_err(|e| format!("could not create the {label} window: {e}"))?;
     crate::app_icon::apply_to(&window);
@@ -2022,7 +2082,7 @@ mod tests {
         assert_eq!((g.x, g.width, g.y + g.height as i32), (-2560, 2560, 1440));
         let floating = dock_geometry(second, 2560, 1.0, 48.0, 10.0, DockEdge::Bottom);
         assert_eq!(full_span(floating, second, false), floating);
-        let mut s = crate::storage::settings::Settings { full_width: true, dock_offset: 24.0, ..Default::default() };
+        let mut s = crate::storage::settings::Settings { full_width: true, dock_auto_fit: false, dock_offset: 24.0, ..Default::default() };
         assert_eq!(s.edge_offset(), 0.0, "flush with the edge");
         s.position = "left".into();
         assert!(!s.full_bar(), "side docks stay columns");
@@ -2439,3 +2499,22 @@ mod tests {
     }
 }
 
+
+
+#[cfg(test)]
+mod news_panel_tests {
+    use super::*;
+    #[test]
+    fn news_panel_fills_work_height_and_clamps_on_small_scaled_monitors() {
+        let work = MonitorRect { x: -1280, y: 30, width: 1280, height: 994 };
+        let narrow = news_geometry(work, 1.0, false, false);
+        assert_eq!((narrow.x, narrow.y, narrow.width, narrow.height), (-400, 30, 400, 994));
+        let wide = news_geometry(work, 1.5, true, true);
+        assert_eq!((wide.x, wide.width, wide.height), (-1280, 1280, 994));
+    }
+    #[test]
+    fn news_instance_ids_cannot_inject_window_urls() {
+        assert_eq!(modal_url("news", Some("news-abc_1")), "index.html?window=news&instance=news-abc_1");
+        assert_eq!(modal_url("news", Some("x&window=dock")), "index.html?window=news");
+    }
+}

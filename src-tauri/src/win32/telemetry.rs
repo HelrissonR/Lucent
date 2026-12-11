@@ -155,6 +155,16 @@ pub fn network_connection() -> (&'static str, Option<String>) {
     classify(best, &adapters())
 }
 
+/// Measures an on-demand TCP connection to Cloudflare's public HTTPS endpoint.
+/// This is intentionally not part of the 1 Hz sampler: it runs only after the user asks for a test.
+pub fn network_latency() -> Result<u32, String> {
+    let target = std::net::SocketAddr::from(([1, 1, 1, 1], 443));
+    let started = Instant::now();
+    let _stream = std::net::TcpStream::connect_timeout(&target, Duration::from_secs(2))
+        .map_err(|_| "could not reach the latency test endpoint".to_string())?;
+    Ok(started.elapsed().as_millis().max(1).min(u32::MAX as u128) as u32)
+}
+
 fn ft_to_u64(ft: FILETIME) -> u64 {
     ((ft.dwHighDateTime as u64) << 32) | ft.dwLowDateTime as u64
 }

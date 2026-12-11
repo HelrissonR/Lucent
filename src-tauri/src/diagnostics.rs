@@ -29,6 +29,23 @@ pub fn mark_start() {
     Lazy::force(&STARTED);
 }
 
+/// Record only elapsed milliseconds, once per process, after requesting the dock be shown.
+pub fn startup_phase(phase: &str) {
+    use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+    static SETTINGS: AtomicU64 = AtomicU64::new(0);
+    static WEBVIEW: AtomicU64 = AtomicU64::new(0);
+    static LOG: std::sync::Once = std::sync::Once::new();
+    let ms = STARTED.elapsed().as_millis() as u64;
+    match phase {
+        "settings" => SETTINGS.store(ms, Relaxed),
+        "webview" => WEBVIEW.store(ms, Relaxed),
+        "dock" => LOG.call_once(|| crate::win32::exit_log(&format!(
+            "startup_ms settings={} webview={} dock={ms}", SETTINGS.load(Relaxed), WEBVIEW.load(Relaxed)
+        ))),
+        _ => {}
+    }
+}
+
 /// Keep an error or warning (backend, or a page via `report_client_error`) for the next report. The last 50 only.
 pub fn note(source: &str, level: &str, message: &str) {
     let message: String = message.chars().take(600).collect();
@@ -226,6 +243,9 @@ fn monitors() -> Vec<Value> {
 
 /// Last lines of `%APPDATA%\lucent\exit.log` (quits, panics, DXGI failures, watchdog notes).
 fn exit_log_tail(lines: usize) -> Vec<String> {
+    #[cfg(feature = "isolated-test")]
+    let path = crate::storage::db::data_dir().join("exit.log");
+    #[cfg(not(feature = "isolated-test"))]
     let Some(path) = std::env::var_os("APPDATA").map(|a| std::path::PathBuf::from(a).join("lucent").join("exit.log")) else { return Vec::new() };
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let all: Vec<&str> = text.lines().collect();

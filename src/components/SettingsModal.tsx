@@ -464,12 +464,12 @@ function GeneralTab({ s }: { s: Settings }) {
         {(s.position === "bottom" || s.position === "top") && (
           <Row label={t("settings.barStyle")} hint={t("settings.barStyleHint")}>
             <Segmented
-              value={s.fullWidth ? "full" : "floating"}
+              value={s.fullWidth && s.dockAutoFit === false ? "full" : "floating"}
               options={[
                 { value: "floating", label: t("settings.barFloating") },
                 { value: "full", label: t("settings.barFull") },
               ]}
-              onChange={(v) => update((x) => ({ ...x, fullWidth: v === "full" }))}
+              onChange={(v) => update((x) => ({ ...x, fullWidth: v === "full", dockAutoFit: v !== "full" }))}
             />
           </Row>
         )}
@@ -494,7 +494,7 @@ function GeneralTab({ s }: { s: Settings }) {
             onChange={(v) => update((x) => ({ ...x, windowOverlap: v, autoHideDock: v === "reserve" ? false : x.autoHideDock }))}
           />
         </Row>
-        {!(s.fullWidth && (s.position === "bottom" || s.position === "top")) && <DockOffset value={s.dockOffset ?? 10} />}
+        {!(s.fullWidth && s.dockAutoFit === false && (s.position === "bottom" || s.position === "top")) && <DockOffset value={s.dockOffset ?? 10} />}
         <Row label={t("settings.allMonitors")} hint={t("settings.allMonitorsHint")}>
           <Toggle label={t("settings.allMonitors")} checked={s.dockAllMonitors ?? true} onChange={(v) => update((x) => ({ ...x, dockAllMonitors: v }))} />
         </Row>

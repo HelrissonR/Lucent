@@ -11,16 +11,19 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AppWindow as AppWindowIcon, Clock, FolderOpen, OctagonX, Pin, PinOff, Plus, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
+import { IconLibraryPicker, LibraryIcon } from "../components/IconLibrary";
+import { appLibraryIcon } from "../lib/iconLibrary";
 import { Popover } from "../components/ui";
 import { WindowPreviewCard } from "../components/WindowPreviewCard";
 import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
 import { canElevate, errorMessage, ipc, isExtraDock, subscribe } from "../lib/ipc";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
-import { exeKey, moveId, orderApps, stepVolume } from "../lib/dockApps";
+import { exeKey, orderApps, sectionApps, reorderVisible, stepVolume } from "../lib/dockApps";
 import { pushDragCapture } from "../lib/hitRegions";
+import { groupsOf, groupForApp, ICON_STYLES, iconStyleOf } from "../lib/organization";
 import { isRtl } from "../lib/rtl";
 import type { AppAudio, AppEntry, BrowserProfile, RecentItem, WidgetProps } from "../types/lucent";
 
@@ -134,6 +137,13 @@ function AppButton(props: {
   const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, dropTarget, dropCount, drag, dragStyle } = props;
   const { t } = useI18n();
   const icon = useIcon(app.iconKey);
+  const iconSettings = useSettings();
+  const iconStyle = iconStyleOf(iconSettings?.appIconStyles?.[app.id] ?? iconSettings?.iconStyle);
+  const libraryChoice = iconSettings?.appLibraryIcons?.[app.id];
+  const libraryId = appLibraryIcon(app.name, app.exePath ?? app.launchPath ?? app.iconKey, libraryChoice, iconStyle);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const chooseIcon = (id?: string) => void patchSettings((s) => { const map = { ...s.appLibraryIcons }; if (id) map[app.id] = id; else delete map[app.id]; return { ...s, appLibraryIcons: map }; }).catch((e) => onError(errorMessage(e)));
+  const groups = groupsOf(iconSettings?.dockGroups);
   const [menu, setMenu] = useState(false);
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const [recent, setRecent] = useState<RecentItem[]>([]);
@@ -226,6 +236,16 @@ function AppButton(props: {
 
   const pinned = app.pinnedPath !== null;
   const target = app.launchPath;
+  const assignGroup = async (group: string) => {
+    if (!pinned && !target) return;
+    const id = pinned ? app.id : target!;
+    try {
+      if (!pinned) await ipc.pinApp(target!, app.name, app.iconKey);
+      await patchSettings((s) => ({ ...s, appGroups: { ...s.appGroups, [id]: group }, appLibraryIcons: s.appLibraryIcons?.[app.id] ? { ...s.appLibraryIcons, [id]: s.appLibraryIcons[app.id] } : s.appLibraryIcons, appIconStyles: s.appIconStyles?.[app.id] ? { ...s.appIconStyles, [id]: s.appIconStyles[app.id] } : s.appIconStyles }));
+      window.dispatchEvent(new CustomEvent("lucent:ensure-collection", { detail: group }));
+      onChanged();
+    } catch (e) { onError(errorMessage(e)); }
+  };
   const elevatable = !!target && canElevate(target, app.exePath);
   const openProfile = (dir: string | null) => target && ipc.launchBrowserProfile(target, dir).catch((e) => onError(errorMessage(e)));
   const ctxItems: MenuItem[] = [
@@ -284,6 +304,22 @@ function AppButton(props: {
           disabled: !app.launchPath,
           onSelect: () => app.launchPath && ipc.pinApp(app.launchPath, app.name, app.iconKey).then(onChanged, (e) => onError(errorMessage(e))),
         },
+    {
+      id: "group", label: t(pinned ? "organization.category" : "organization.groupAndPin"), icon: FolderOpen,
+      submenu: [
+        { id: "no-group", label: t("organization.ungrouped"), checked: !groupForApp(app.id, groups, iconSettings?.appGroups), onSelect: () => void patchSettings((s) => { const map = { ...s.appGroups }; delete map[app.id]; return { ...s, appGroups: map }; }).catch((e) => onError(errorMessage(e))) },
+        ...groups.map((g) => ({ id: g.id, label: g.name, checked: iconSettings?.appGroups?.[app.id] === g.id, onSelect: () => void assignGroup(g.id) })),
+        { id: "manage-groups", label: t("organization.manage"), onSelect: () => window.dispatchEvent(new Event("lucent:organize")) },
+      ],
+    },
+    { id: "choose-icon", label: t("organization.chooseIcon"), icon: AppWindowIcon, onSelect: () => setLibraryOpen(true) },
+    {
+      id: "icon-style", label: t("organization.appIconStyle"), icon: AppWindowIcon,
+      submenu: [
+        { id: "inherit", label: t("organization.inherit"), checked: !iconSettings?.appIconStyles?.[app.id], onSelect: () => void patchSettings((s) => { const map = { ...s.appIconStyles }; delete map[app.id]; return { ...s, appIconStyles: map }; }).catch((e) => onError(errorMessage(e))) },
+        ...ICON_STYLES.map((style) => ({ id: style, label: style === "original" ? t("organization.original") : ({ ios: "iOS", hyperos: "HyperOS", oneui: "One UI", macos: "macOS" }[style]), checked: iconSettings?.appIconStyles?.[app.id] === style, onSelect: () => void patchSettings((s) => ({ ...s, appIconStyles: { ...s.appIconStyles, [app.id]: style } })).catch((e) => onError(errorMessage(e))) })),
+      ],
+    },
     // Any program, not only the ones Lucent found: Windows' open dialog (.exe / .lnk).
     {
       id: "add-app",
@@ -304,6 +340,9 @@ function AppButton(props: {
         data-mag=""
         data-mag-label={app.name}
         data-app-id={app.id}
+        data-pinned={pinned}
+        data-running={running}
+        aria-label={`${app.name} · ${t(pinned ? "organization.pinned" : "organization.running")}${pinned && running ? ` · ${t("organization.running")}` : ""}`}
         className="lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px]"
         style={{ width: "calc(var(--lb-icon) + 12px)", ...dragStyle }}
         title={app.windows.length === 1 ? app.windows[0].title : app.name}
@@ -341,12 +380,13 @@ function AppButton(props: {
       >
         <span
           data-mag-icon=""
-          className="flex items-center justify-center"
+          className="lb-icon-art flex items-center justify-center"
+          data-icon-style="original"
           style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", ["--lb-away" as string]: away }}
           // The bounce runs until the app has a window (checked once per hop, so it always lands), 10 s at most.
           onAnimationIteration={() => (running || Date.now() - bounceSince.current > 10_000) && setBouncing(false)}
         >
-          {icon ? (
+          {libraryId ? <LibraryIcon id={libraryId} style={iconStyle} className={imgClass} /> : icon ? (
             <img
               src={icon}
               alt=""
@@ -358,6 +398,7 @@ function AppButton(props: {
             <AppWindowIcon style={{ width: "var(--lb-icon)", height: "var(--lb-icon)" }} className={`lb-muted ${imgClass}`} />
           )}
         </span>
+        {pinned && !running && <Pin size={8} className="pointer-events-none absolute end-0.5 top-0.5 lb-muted" aria-hidden="true" />}
         <span
           className="absolute bottom-[2px] left-1/2 h-[3px] -translate-x-1/2 rounded-full"
           style={{
@@ -394,14 +435,16 @@ function AppButton(props: {
           </button>
         )}
       </Popover>
+      <Popover anchor={ref} open={libraryOpen} onClose={() => setLibraryOpen(false)} width={390} testId="app-icon-library"><div className="mb-3 flex items-center justify-between gap-2"><strong className="truncate">{app.name}</strong><button className="lb-icon-btn lb-focus p-1" aria-label={t("common.close")} onClick={() => setLibraryOpen(false)}><X size={16} /></button></div><IconLibraryPicker selected={libraryChoice} style={iconStyle} onSelect={chooseIcon} onReset={() => chooseIcon()} onNative={() => chooseIcon("native")} /></Popover>
       {ctx && <ContextMenu x={ctx.x} y={ctx.y} items={ctxItems} preferUp={getHub().position === "bottom"} onClose={() => setCtx(null)} />}
     </>
   );
 }
 
-export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
+export function PinnedRunningApps({ preview: previewProp, groupId, availableGroupIds }: WidgetProps & { groupId?: string }) {
   const preview = usePreview() || Boolean(previewProp);
-  const vertical = useHub((s) => s.position === "left" || s.position === "right");
+  const edgeVertical = useHub((s) => s.position === "left" || s.position === "right");
+  const vertical = !groupId && edgeVertical;
   const { t } = useI18n();
   const [apps, setApps] = useState<AppEntry[]>([]);
   // JSON of the last list shown: kept across re-runs of the polling effect (each reveal re-runs it).
@@ -451,8 +494,12 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   const hovered = hover ? apps.find((a) => a.id === hover.id && a.windows.length > 0) : undefined;
 
   const settings = useSettings();
-  const ordered = orderApps(apps, settings?.appOrder ?? []);
-  const shown = preview ? ordered : orderApps(ordered, [], settings?.appsMax ?? 0);
+  const groups = settings?.disabledModules?.includes("collection") ? [] : groupsOf(settings?.dockGroups).filter((g) => groupId || availableGroupIds === undefined || availableGroupIds.includes(g.id));
+  const ordered = sectionApps(apps, settings?.appOrder ?? []);
+  const scoped = ordered.filter((a) => groupForApp(a.id, groups, settings?.appGroups) === (groupId ?? null));
+  const shown = preview || groupId ? scoped : orderApps(scoped, [], settings?.appsMax ?? 0);
+  const firstRunning = shown.findIndex((a) => a.windows.length > 0);
+  const hasSections = firstRunning > 0;
 
   // Drag one icon sideways to a new slot. Slots are walked by screen `left` (the strip is mirrored in RTL).
   const stripRef = useRef<HTMLDivElement | null>(null);
@@ -483,7 +530,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       if (!p.started) {
         if (Math.abs(dx) <= 6 || Math.abs(dx) <= Math.abs(e.clientY - p.y) * 1.2) return;
         const from = shownIds.indexOf(p.id);
-        const buttons = [...(stripRef.current?.querySelectorAll<HTMLElement>(":scope > [data-app-id]") ?? [])];
+        const buttons = [...(stripRef.current?.querySelectorAll<HTMLElement>(":scope > [data-app-section] > [data-app-id]") ?? [])];
         if (from < 0 || buttons.length !== shownIds.length) return void (press.current = null);
         // The dock's own drag (pointer capture on the pill) must not see this one.
         e.stopPropagation();
@@ -500,7 +547,10 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
         const center = d.rects[d.from].left + d.rects[d.from].width / 2 + dx;
         const rtl = isRtl();
         const to = d.rects.reduce((n, r, i) => n + (i !== d.from && (rtl ? r.left + r.width / 2 > center : r.left + r.width / 2 < center) ? 1 : 0), 0);
-        return { ...d, dx, to };
+        const pinSection = shown[d.from].windows.length === 0;
+        const sectionIndices = shown.flatMap((a, i) => (a.windows.length === 0) === pinSection ? [i] : []);
+        const bounded = Math.max(sectionIndices[0], Math.min(sectionIndices[sectionIndices.length - 1], to));
+        return { ...d, dx, to: bounded };
       });
     },
     onPointerUp: () => {
@@ -513,8 +563,11 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       const d = dragRef.current;
       setDrag(null);
       if (!d || d.from === d.to) return;
-      // Visible icons are the first ones of the full order, so their indices match.
-      const appOrder = moveId(ordered.map((a) => a.id), d.from, d.to);
+      // Reorder only this section in the canonical order so opening a pin doesn't move its saved slot.
+      const closed = shown[d.from]?.windows.length === 0;
+      const ids = shown.filter(a => (a.windows.length === 0) === closed).map(a => a.id);
+      const appOrder = reorderVisible(orderApps(apps, settings?.appOrder ?? []).map(a => a.id), ids,
+        ids.indexOf(shownIds[d.from]), ids.indexOf(shownIds[d.to]));
       void patchSettings((x) => ({ ...x, appOrder })).catch((err) => setError(errorMessage(err)));
     },
     consumeClick: () => {
@@ -545,6 +598,11 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   const edge = useHub((s) => s.position);
   const [relaid, setRelaid] = useState(0);
   useEffect(() => {
+    const changed = () => setRelaid((n) => n + 1);
+    window.addEventListener("lucent:group-visibility", changed);
+    return () => window.removeEventListener("lucent:group-visibility", changed);
+  }, []);
+  useEffect(() => {
     const pill = stripRef.current?.closest(".lb-pill");
     if (preview || isExtraDock || !pill) return;
     let timer = 0;
@@ -559,7 +617,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
     };
   }, [preview]);
   useEffect(() => {
-    if (preview || isExtraDock || slidAway) return;
+    if (preview || groupId || isExtraDock || slidAway) return;
     let alive = true;
     // Bounding rects include the pill's slide transform: wait for the reveal (460 ms) to settle.
     const timer = window.setTimeout(() => {
@@ -569,7 +627,8 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
           const icons = !genie
             ? []
             : apps.flatMap((a) => {
-                const el = document.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`);
+                const category = groupForApp(a.id, groupsOf(getHub().settings?.dockGroups), getHub().settings?.appGroups);
+                const el = document.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`) ?? (category ? document.querySelector(`[data-collection="${CSS.escape(category)}"] [data-mag-icon]`) : null);
                 if (!el) return [];
                 const rect = toScreen(el.getBoundingClientRect(), origin);
                 return a.windows.map((w): [number, ScreenRect] => [w.hwnd, rect]);
@@ -585,18 +644,22 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [apps, preview, genie, slidAway, edge, relaid]);
+  }, [apps, preview, groupId, genie, slidAway, edge, relaid, settings?.appGroups, settings?.dockGroups]);
 
   // Files dragged from Explorer: Tauri's native drop handler gives real paths (HTML5 drop does not).
   const [dropId, setDropId] = useState<string | null>(null);
   const [drops, setDrops] = useState<Record<string, number>>({});
   const appsRef = useRef(apps);
-  appsRef.current = apps;
+  appsRef.current = scoped;
   useEffect(() => {
     if (preview) return;
-    const hit = (p: { x: number; y: number }) =>
-      document.elementFromPoint(p.x / devicePixelRatio, p.y / devicePixelRatio)?.closest<HTMLElement>("[data-app-id]")?.dataset.appId ?? null;
+    const hit = (p: { x: number; y: number }) => {
+      const el = document.elementFromPoint(p.x / devicePixelRatio, p.y / devicePixelRatio)?.closest<HTMLElement>("[data-app-id]");
+      return el && stripRef.current?.contains(el) ? el.dataset.appId ?? null : null;
+    };
     const onStrip = (p: { x: number; y: number }) => {
+      const target = document.elementFromPoint(p.x / devicePixelRatio, p.y / devicePixelRatio);
+      if (!target || !stripRef.current?.contains(target)) return false;
       const r = stripRef.current?.getBoundingClientRect();
       const x = p.x / devicePixelRatio;
       const y = p.y / devicePixelRatio;
@@ -667,15 +730,23 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   return (
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
       <div ref={stripRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
-        {shown.map((app, i) => (
-          <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
-        ))}
-        {apps.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
+        {(["pinned", "running"] as const).map((kind) => {
+          const entries = shown.filter((app) => (app.windows.length === 0) === (kind === "pinned"));
+          if (!entries.length) return null;
+          const label = t(kind === "pinned" ? "organization.pinnedSection" : "organization.runningSection");
+          return <Fragment key={kind}>
+            {hasSections && kind === "running" && <span role="separator" aria-orientation={vertical ? "horizontal" : "vertical"} aria-label={t("organization.pinsRunningDivider")} className={`lb-app-section-divider ${vertical ? "is-vertical" : ""}`} />}
+            <div role="group" aria-label={label} data-app-section={kind} className={`lb-app-section is-${kind} ${vertical ? "is-vertical" : ""}`}>
+              {entries.map((app) => <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(shown.indexOf(app), app.id)} />)}
+            </div>
+          </Fragment>;
+        })}
+        {shown.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>
       {hover && hovered && (
         <WindowPreviewCard app={hovered} anchor={hover.rect} onPointerEnter={keepPreview} onPointerLeave={scheduleClose} onDone={dismissPreview} />
       )}
-      <div className="lb-apps-sep mx-[calc(var(--lb-gap)+2px)] h-[55%] w-px shrink-0" style={{ background: "var(--lb-track)" }} aria-hidden />
+      {!groupId && <div className="lb-apps-sep mx-[calc(var(--lb-gap)+2px)] h-[55%] w-px shrink-0" style={{ background: "var(--lb-track)" }} aria-hidden />}
     </div>
   );
 }
