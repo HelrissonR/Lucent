@@ -1,4 +1,5 @@
 mod app_icon;
+mod board;
 mod commands;
 mod diagnostics;
 mod graphics;
@@ -320,7 +321,8 @@ pub fn run() {
             commands::app_recent_files,
             commands::browser_profiles,
             commands::launch_browser_profile,
-            commands::desktop_board,
+            board::desktop_board,
+            board::restore_boards,
             commands::shelf_list,
             commands::shelf_add,
             commands::shelf_remove,

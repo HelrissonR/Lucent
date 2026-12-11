@@ -40,7 +40,7 @@ export function CollectionWidget({ instance, span, preview, onWidgetContextMenu 
   const apps = group ? Object.values(settings?.appGroups ?? {}).filter((id) => id === group.id).length : 0;
   return <>
     <div data-collection={group?.id} className="h-full">
-      <WidgetCard span={span} cardRef={anchor} title={group?.name ?? t("organization.category")} onClick={() => !preview && setOpen((v) => !v)}>
+      <WidgetCard span={span} fit="icon" padded={false} className="lb-collection-card justify-center gap-1.5" cardRef={anchor} title={group?.name ?? t("organization.category")} onClick={() => !preview && setOpen((v) => !v)}>
         <span data-mag-icon=""><LibraryIcon id={categoryLibraryIcon(group?.name ?? "", group?.icon, settings?.iconStyle)} style={settings?.iconStyle} size={26} /></span>
         {span !== "1x1" && <span className="truncate font-semibold">{group?.name ?? t("organization.category")}</span>}
       </WidgetCard>

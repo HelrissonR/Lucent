@@ -1990,3 +1990,17 @@ html[data-eco="true"] .lb-frame-preset {
 .lb-board section { padding:10px; border-radius:14px; background:var(--lb-track); min-width:0 }
 .lb-board section.is-over { outline:2px solid var(--lb-accent) }
 .lb-board [role=alert] { color:var(--lb-red) }
+
+.lb-card.lb-collection-card { width: max-content !important; max-width: calc(2 * var(--lb-unit) + var(--lb-gap)); padding-inline: 7px; }
+.lb-collection-card [data-mag-icon] { display: flex; flex: none; }
+
+.lb-board-grid { flex: 1; min-height: 0; grid-auto-rows: minmax(min-content, 1fr); }
+.lb-board section { overflow-wrap: anywhere; }
+.lb-board select { flex: 1; min-width: 0; padding: 5px; border: 0; border-radius: 7px; color: inherit; background: var(--lb-track); }
+.lb-board option { background: Canvas; color: CanvasText; }
+.lb-board button[aria-pressed=true], .lb-board h4 { color: var(--lb-accent); }
+.lb-board h4 { margin: 10px 5px 4px; font-size: 12px; }
+.lb-board-single { padding: 12px; gap: 8px; }
+.lb-board-single section { background: transparent; padding: 0; }
+.lb-board-single.is-over { box-shadow: inset 0 0 0 2px var(--lb-accent); }
+.lb-board-single .lb-board-grid { display: block; }

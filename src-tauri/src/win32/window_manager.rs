@@ -91,7 +91,7 @@ pub struct DockLayout {
 }
 
 /// Physical-pixel rectangle (monitor bounds or a window placement).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct MonitorRect {
     pub x: i32,
     pub y: i32,
@@ -362,6 +362,7 @@ pub fn modal_spec(label: &str, lang: Lang) -> Option<(f64, f64, &'static str)> {
         "setup" => Some((760.0, 640.0, "Lucent Setup")),
         // Music tile detached from the dock (« Détacher »): dragged anywhere, position kept by the page.
         "mini-player" => Some((330.0, 60.0, "Lucent Music")),
+        name if crate::board::panel_id(name).is_some() => Some((350.0, 310.0, "Lucent • Containers")),
         "board" => Some((540.0, 460.0, "Lucent • Containers")),
         "news" => Some((400.0, 800.0, "Lucent News")),
         _ => None,
@@ -407,6 +408,28 @@ pub fn position_news(app: &AppHandle, window: &WebviewWindow, expanded: bool, fo
 }
 
 fn center_and_show(app: &AppHandle, window: &WebviewWindow) {
+    if let Some(id) = crate::board::panel_id(window.label()) {
+        if let Some(monitor) = pick_monitor(app, None) {
+            let saved = app.state::<AppState>().db.kv_get(window.label())
+                .and_then(|json| serde_json::from_str::<MonitorRect>(&json).ok());
+            let monitors = app.available_monitors().unwrap_or_default();
+            let target = saved.and_then(|r| monitors.iter().find(|m| {
+                let w = m.work_area();
+                r.x >= w.position.x && r.y >= w.position.y
+                    && r.x < w.position.x.saturating_add_unsigned(w.size.width)
+                    && r.y < w.position.y.saturating_add_unsigned(w.size.height)
+            })).unwrap_or(&monitor);
+            let work = target.work_area();
+            let bounds = MonitorRect { x: work.position.x, y: work.position.y, width: work.size.width, height: work.size.height };
+            let offset = 30 + (id % 8) as i32 * 32;
+            let size = window.outer_size().unwrap_or(PhysicalSize::new(350, 310));
+            let rect = saved.unwrap_or(MonitorRect { x: bounds.x + offset, y: bounds.y + offset, width: size.width, height: size.height });
+            place(window, crate::board::fit(rect, bounds));
+        }
+        let _ = window.set_always_on_bottom(true);
+        let _ = window.show();
+        return;
+    }
     if window.label() == "news" {
         let expanded = window.inner_size().ok().zip(window.scale_factor().ok()).is_some_and(|(size, scale)| size.width as f64 / scale > 600.0);
         let _ = position_news(app, window, expanded, true);
@@ -440,7 +463,7 @@ pub fn open_modal(app: &AppHandle, label: &str, tab: Option<&str>) -> Result<(),
         if let Some(tab) = tab {
             let _ = app.emit_to(label, "settings:navigate", tab);
         }
-        if label == "board" {
+        if label == "board" || crate::board::panel_id(label).is_some() {
             window.unminimize().map_err(|e| e.to_string())?;
             return window.set_focus().map_err(|e| e.to_string());
         }
@@ -468,7 +491,7 @@ fn build_modal(app: &AppHandle, label: &str, tab: Option<&str>, width: f64, heig
         .inner_size(width, height)
         .decorations(false)
         .transparent(true)
-        .always_on_top(label != "board")
+        .always_on_top(label != "board" && crate::board::panel_id(label).is_none())
         .skip_taskbar(true)
         .shadow(false)
         .resizable(false)
@@ -477,8 +500,8 @@ fn build_modal(app: &AppHandle, label: &str, tab: Option<&str>, width: f64, heig
     if let Some(args) = shared_browser_args(app) {
         builder = builder.additional_browser_args(&args);
     }
-    if label == "board" {
-        builder = builder.resizable(true).min_inner_size(320.0, 240.0);
+    if label == "board" || crate::board::panel_id(label).is_some() {
+        builder = builder.resizable(true).min_inner_size(270.0, 190.0);
     }
     let window = builder.build().map_err(|e| format!("could not create the {label} window: {e}"))?;
     crate::app_icon::apply_to(&window);

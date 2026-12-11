@@ -35,10 +35,10 @@ export function moveId(ids: readonly string[], from: number, to: number): string
   return next;
 }
 
-/** Pins form a stable section; running pins are never duplicated in the running-only section. */
+/** Pin metadata survives while open. Only closed pins occupy the pinned section. */
 export function sectionApps<T extends { id: string; pinnedPath: string | null; windows: unknown[] }>(apps: T[], order: readonly string[], max = 0): T[] {
   const sorted = orderApps(apps, order);
-  const next = [...sorted.filter((a) => a.pinnedPath !== null), ...sorted.filter((a) => a.pinnedPath === null && a.windows.length > 0)];
+  const next = [...sorted.filter((a) => a.pinnedPath !== null && !a.windows.length), ...sorted.filter((a) => a.windows.length > 0)];
   return max > 0 ? next.slice(0, max) : next;
 }
 

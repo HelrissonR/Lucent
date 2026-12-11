@@ -181,6 +181,7 @@ pub fn restore_taskbar_and_quit(app: AppHandle) {
 /// from a synchronous command deadlocks on Windows.
 #[tauri::command]
 pub async fn open_window(app: AppHandle, label: String, tab: Option<String>) -> Result<(), String> {
+    if crate::board::panel_id(&label).is_some() { return Err("Use desktop_board".into()); }
     window_manager::open_modal(&app, &label, tab.as_deref())
 }
 
@@ -1383,71 +1384,6 @@ pub async fn app_recent_files(exe: String) -> Result<Vec<crate::win32::recent::R
 }
 
 // ---------------------------------------------------------------------------------------------
-// Desktop containers: separate from the capped temporary shelf
-// ---------------------------------------------------------------------------------------------
-
-const BOARD_KEY: &str = "desktop_containers_v1";
-
-#[derive(serde::Serialize, serde::Deserialize)]
-pub struct DesktopGroup {
-    name: String,
-    paths: Vec<String>,
-}
-
-fn board_path(path: &str) -> bool {
-    app_search::is_local_path(path) && path.len() > 3 && path.len() <= 4096
-        && !path[2..].contains([':', '"', '/', '%'])
-        && !path.chars().any(char::is_control)
-        && !path[3..].split('\\').any(|part| part.is_empty() || part == "." || part == "..")
-}
-
-// This window only reveals existing references in Explorer. Never execute the target.
-#[tauri::command]
-pub fn desktop_board(
-    window: WebviewWindow, state: State<'_, AppState>,
-    groups: Option<Vec<DesktopGroup>>, reveal: Option<String>, desktop: Option<bool>,
-) -> Result<Vec<DesktopGroup>, String> {
-    if window.label() != "board" || state.settings.read().disabled_modules.iter().any(|id| id == "board") {
-        return Err("Board unavailable".into());
-    }
-    let previous: Vec<DesktopGroup> = serde_json::from_str(&state.db.kv_get(BOARD_KEY).unwrap_or_else(|| "[]".into()))
-        .map_err(|e| e.to_string())?;
-    if let Some(bottom) = desktop {
-        window.set_always_on_bottom(bottom).map_err(|e| e.to_string())?;
-    } else if let Some(path) = reveal {
-        if !board_path(&path) || !previous.iter().any(|g| g.paths.contains(&path))
-            || !std::path::Path::new(&path).exists() {
-            return Err("Unavailable reference".into());
-        }
-        apps_enum::shell_open("explorer.exe", Some(&format!("/select,\"{path}\"")))?;
-    } else if let Some(next) = groups {
-        if next.len() > 32 || next.iter().any(|g| g.name.trim().is_empty() || g.name.len() > 256
-            || g.paths.len() > 256 || g.paths.iter().any(|p| !board_path(p))) {
-            return Err("Invalid group or limit reached".into());
-        }
-        let json = serde_json::to_string(&next).map_err(|e| e.to_string())?;
-        if json.len() > 1_048_576 { return Err("Board full".into()); }
-        state.db.kv_set(BOARD_KEY, &json).map_err(|e| e.to_string())?;
-        return Ok(next);
-    }
-    Ok(previous)
-}
-
-#[test]
-fn desktop_board_rejects_nonlocal_or_ambiguous_references() {
-    assert!(board_path(r"C:\Estudos\Aula 01.pdf"));
-    for p in [r"\\server\folder", "C:", r"C:\..\test", r"C:\a:b", "C:\\a\"b", "https://example.com"] {
-        assert!(!board_path(p));
-    }
-}
-
-#[test]
-fn desktop_groups_preserve_order_and_missing_references() {
-    let json = r#"[{"name":"Estudos","paths":["C:\\missing.pdf"]},{"name":"Fotos","paths":[]}]"#;
-    let groups: Vec<DesktopGroup> = serde_json::from_str(json).unwrap();
-    assert_eq!(serde_json::to_string(&groups).unwrap(), json);
-}
-
 // File shelf (« Étagère »): paths held in kv.file_shelf
 const SHELF_KEY: &str = "file_shelf";
 const SHELF_MAX: usize = 64;

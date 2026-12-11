@@ -28,6 +28,7 @@ export type WindowKind = "dock" | "toast" | "picker" | "settings" | "setup" | "m
 
 export function currentWindow(): WindowKind {
   const w = new URLSearchParams(window.location.search).get("window");
+  if (w?.startsWith("board-")) return "board";
   if (w?.startsWith("motio")) return "motion";
   if (w === "toast" || w === "picker" || w === "settings" || w === "setup" || w === "mini-player" || w === "motion" || w === "board" || w === "news") return w;
   const isTauri = typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);

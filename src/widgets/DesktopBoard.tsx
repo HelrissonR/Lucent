@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { getCurrentWebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { FileText, FolderOpen, GripHorizontal, Monitor, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -9,13 +11,14 @@ import { useSettings } from "../lib/hooks";
 import { ipc } from "../lib/ipc";
 import type { WidgetProps } from "../types/lucent";
 
-import { addReferences, type Group } from "../lib/desktopBoard";
-const request = (groups?: Group[], reveal?: string, desktop?: boolean) =>
-  invoke<Group[]>("desktop_board", { groups: groups ?? null, reveal: reveal ?? null, desktop: desktop ?? null });
+import { dropTarget, sections, fileName, type Group } from "../lib/desktopBoard";
 
 export function BoardWidget({ preview, span }: WidgetProps) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!preview) void invoke("restore_boards").catch(() => setFailed(true));
+  }, [preview]);
   return <WidgetCard span={span} title={failed ? t("news.panelFailed") : t("widget.board.desc")}
     onClick={() => !preview && void ipc.openWindow("board").catch(() => setFailed(true))}>
     <FolderOpen size={18} style={{ color: "var(--lb-accent)" }} />
@@ -26,93 +29,145 @@ export function BoardWidget({ preview, span }: WidgetProps) {
 export default function DesktopBoard() {
   const pt = useSettings()?.language === "pt";
   const { t } = useI18n();
-  const [groups, setGroups] = useState<Group[]>();
-  const [error, setError] = useState(false);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [name, setName] = useState("");
-  const [over, setOver] = useState(-1);
-  const busy = useRef(false);
-  const [desktop, setDesktop] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const current = useRef<Group[] | undefined>(undefined);
+  const [over, setOver] = useState<number>();
+  const [adding, setAdding] = useState<number>();
+  const [path, setPath] = useState("");
+  const current = useRef<Group[]>([]);
+  const revision = useRef(0);
+  const own = Number(getCurrentWindow().label.split("-")[1]) || undefined;
+  const visible = own ? groups.filter(g => g.id === own) : groups;
+  const words = (br: string, en: string) => pt ? br : en;
 
-  async function save(next: Group[]) {
-    if (busy.current || !current.current) return false;
-    busy.current = true;
-    setSaving(true);
+  async function refresh() {
+    const seq = ++revision.current;
     try {
-      current.current = await request(next);
-      setGroups(current.current);
-      setError(false);
+      const data = await invoke<Group[]>("desktop_board", { action:"list", id:own ?? null });
+      if (seq !== revision.current) return;
+      current.current = data;
+      setGroups(data);
+    } catch { setError("read"); }
+  }
+
+  async function change(action: string, id?: number, value?: string, paths?: string[]) {
+    try {
+      await invoke("desktop_board", {action, id: id ?? null, value: value ?? null, paths: paths ?? null});
+      setError("");
+      if (action === "add") setQuery("");
+      if (action !== "reveal" && !(own && action === "hide")) await refresh();
       return true;
-    } catch {
-      setError(true);
+    } catch (err) {
+      setError(String(err));
       return false;
-    } finally {
-      busy.current = false;
-      setSaving(false);
     }
   }
 
   useEffect(() => {
+    const win = getCurrentWindow();
     let live = true;
-    request().then(data => {
-      if (live) { current.current = data; setGroups(data); }
-    }).catch(() => live && setError(true));
-    const off = getCurrentWebview().onDragDropEvent(({ payload }) => {
-      if (!live || !current.current) return;
-      if (payload.type === "leave") return setOver(-1);
-      const { x, y } = payload.position;
-      const target = document.elementFromPoint(x / devicePixelRatio, y / devicePixelRatio)
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (live) void invoke("desktop_board",{action:"remember",id:own}).catch(()=>setError("save"));
+      },180);
+    };
+    let last = "", time = 0;
+    const receive: Parameters<typeof win.onDragDropEvent>[0] = ({payload}) => {
+      if (!live) return;
+      if (payload.type === "leave") return setOver(undefined);
+      const {x,y} = payload.position;
+      const hit = own ? undefined : document.elementFromPoint(x/devicePixelRatio,y/devicePixelRatio)
         ?.closest<HTMLElement>("[data-container]");
-      const index = Number(target?.dataset.container ?? -1);
-      if (payload.type !== "drop") return setOver(index);
-      setOver(-1);
-      const group = current.current[index];
-      if (!group || busy.current) return setError(true);
-      setQuery("");
-      void save(addReferences(current.current, index, payload.paths));
-    });
-    return () => { live = false; void off.then(stop => stop()); };
-  }, []);
+      const id = dropTarget(own,Number(hit?.dataset.container),current.current);
+      if (payload.type !== "drop") return setOver(id);
+      setOver(undefined);
+      if (!id) return setError("target");
+      // Some runtimes deliver the same drop through both the window and the webview.
+      const key = JSON.stringify([id,payload.paths]);
+      if (last === key && performance.now()-time < 300) return;
+      last = key;
+      time = performance.now();
+      void change("add",id,undefined,payload.paths);
+    };
+    const subscriptions = [
+      listen("board:changed",()=>{if(live) void refresh();}),
+      win.onDragDropEvent(receive),
+      getCurrentWebview().onDragDropEvent(receive),
+      getCurrentWebviewWindow().onDragDropEvent(receive),
+      ...(own ? [win.onMoved(schedule),win.onResized(schedule)] : []),
+    ];
+    const stops = subscriptions.map(p=>p.catch(()=>{ if(live) setError("events"); return ()=>{}; }));
+    void refresh();
+    return () => {
+      live=false;
+      ++revision.current;
+      clearTimeout(timer);
+      for (const stop of stops) void stop.then(fn=>fn());
+    };
+  },[own]);
 
-  const remove = pt ? "Remover referência" : "Remove reference";
-  return <main className="lb-board">
+  const remove = words("Remover referência","Remove reference");
+  const hint = words("Arraste arquivos ou pastas. Clique para localizar no Explorador.","Drop files or folders. Click to reveal in Explorer.");
+  return <main className={`lb-board ${own ? "lb-board-single" : ""} ${own && over ? "is-over" : ""}`}>
     <header onMouseDown={e => {
-      if (e.button === 0 && !(e.target as Element).closest("button")) void getCurrentWindow().startDragging();
+      if (e.button === 0 && !(e.target as Element).closest("button, input, select")) void getCurrentWindow().startDragging();
     }}>
-      <GripHorizontal size={17}/><strong className="flex-1 truncate">{t("widget.board.name")}</strong>
-      <button aria-pressed={desktop} title={pt ? "Manter sob as outras janelas" : "Keep below other windows"}
-        style={{color: desktop ? "var(--lb-accent)" : undefined}}
-        onClick={() => void request(undefined,undefined,!desktop).then(()=>setDesktop(!desktop)).catch(()=>setError(true))}>
-        <Monitor size={16}/>{pt ? "Área de trabalho" : "Desktop"}
-      </button>
-      <button disabled={saving} aria-label={pt ? "Fechar" : "Close"} onClick={() => void ipc.closeWindow("board")}><X size={17}/></button>
+      <GripHorizontal size={17}/>
+      <strong className="flex-1 truncate">{own ? visible[0]?.name : t("widget.board.name")}</strong>
+      <button title={own ? words("Recolher ao gerenciador","Return to manager") : words("Fechar","Close")}
+        onClick={()=>own ? void change("hide",own) : void ipc.closeWindow("board")}><X size={17}/></button>
     </header>
-    <form onSubmit={async e => {
+    <form onSubmit={async e=>{
       e.preventDefault();
-      if (groups && name.trim() && await save([...groups, {name:name.trim(),paths:[]}])) setName("");
+      if (!own && name.trim() && await change("create",undefined,name)) setName("");
     }}>
-      <input disabled={saving} maxLength={48} value={name} onChange={e=>setName(e.target.value)}
-        placeholder={pt ? "Novo contêiner" : "New container"}/>
-      <button disabled={!groups || saving || !name.trim()} aria-label={pt ? "Criar" : "Create"}><Plus size={17}/></button>
-      <input type="search" placeholder={pt ? "Buscar arquivos" : "Search files"} value={query} onChange={e=>setQuery(e.target.value)}/>
+      {!own && <>
+        <input maxLength={48} value={name} onChange={e=>setName(e.target.value)}
+          placeholder={words("Novo contêiner","New container")}/>
+        <button disabled={!name.trim()} aria-label={words("Criar","Create")}><Plus size={17}/></button>
+      </>}
+      <input type="search" placeholder={words("Buscar arquivos","Search files")} value={query} onChange={e=>setQuery(e.target.value)}/>
     </form>
-    <p className="lb-muted">{pt ? "Arraste arquivos ou pastas para um grupo. Clique para localizar no Explorador. Os originais ficam no lugar." : "Drop files or folders into a group. Click to reveal in Explorer. Originals stay in place."}</p>
-    {error && <p role="alert">{pt ? "Ação indisponível. Confira o caminho local e os limites de 32 grupos e 256 itens por grupo." : "Action unavailable. Check local paths and limits of 32 groups and 256 items each."}</p>}
+    {!own && <p className="lb-muted">{hint}</p>}
+    {error && <p role="alert" onClick={()=>setError("")}>{error==="target"
+      ? words("Solte sobre um grupo.","Drop on a group.")
+      : error==="path" ? words("Use caminhos locais sem % ou endereços de rede.","Use local paths without % or network shares.")
+      : error==="limit" ? words("Limite de 32 grupos, 256 itens por grupo ou 1 MiB atingido.","Group, item or size limit reached.")
+      : error==="missing" ? words("Arquivo ou grupo indisponível.","Item unavailable.")
+      : words("Ação indisponível. Tente novamente ou use + para adicionar pelo caminho.","Unable to complete action. Try again or use + to add by path.")}</p>}
     <div className="lb-board-grid lb-thin-scroll">
-      {groups?.map((g,i) => <section key={i} data-container={i} className={over === i ? "is-over" : ""}>
-        <div><strong className="truncate flex-1">{g.name}</strong><small>{g.paths.length}</small>
-          {!g.paths.length && <button disabled={saving} aria-label={pt ? "Excluir grupo vazio" : "Delete empty group"} onClick={()=>void save(groups.filter((_,j)=>j!==i))}><X size={14}/></button>}
+      {visible.map(g=><section key={g.id} data-container={g.id} className={over===g.id ? "is-over" : ""}>
+        {!own && <div><strong className="truncate flex-1">{g.name}</strong><small>{g.paths.length}</small>
+          <button aria-pressed={g.detached} title={g.detached ? words("Recolher","Hide") : words("Mostrar na área de trabalho","Show on desktop")}
+            onClick={()=>void change(g.detached?"hide":"show",g.id)}><Monitor size={16}/></button>
+          {!g.paths.length && !g.detached && <button title={words("Excluir grupo vazio","Remove empty group")} onClick={()=>void change("delete",g.id)}><X size={14}/></button>}
+        </div>}
+        <div>
+          <select aria-label={words("Organizar","Group by")} value={g.sort || "manual"} onChange={e=>void change("sort",g.id,e.target.value)}>
+            <option value="manual">{words("Ordem de adição","Added order")}</option>
+            <option value="category">{words("Categoria","Category")}</option>
+            <option value="extension">{words("Extensão","Extension")}</option>
+          </select>
+          <button title={words("Adicionar por caminho","Add by path")} onClick={()=>{setAdding(adding===g.id?undefined:g.id);setPath("");}}><Plus size={15}/></button>
         </div>
-        {!g.paths.length && <p className="lb-muted text-center py-4">{pt ? "Solte aqui" : "Drop here"}</p>}
-        {g.paths.filter(p=>p.toLowerCase().includes(query.trim().toLowerCase())).map(path=>
-          <div key={path}>
-            <button className="flex-1 min-w-0" title={path} onClick={()=>void request(undefined,path).then(()=>setError(false)).catch(()=>setError(true))}>
-              <FileText size={15} className="shrink-0"/><span className="truncate">{path.split("\\").pop()}</span>
+        {adding===g.id && <form onSubmit={async e=>{
+          e.preventDefault();
+          if (path.trim() && await change("add",g.id,undefined,[path.trim()])) {setPath("");setAdding(undefined);}
+        }}><input autoFocus placeholder={words("Cole o caminho local","Paste local path")} value={path} onChange={e=>setPath(e.target.value)}/><button>OK</button></form>}
+        {!g.paths.length && <p className="lb-muted text-center py-4">{own ? hint : words("Solte aqui","Drop here")}</p>}
+        {sections(g,pt,query).map(([title,paths])=><article key={title}>
+          {title && <h4>{title} · {paths.length}</h4>}
+          {paths.map(item=><div key={item}>
+            <button className="flex-1 min-w-0" title={item} onClick={()=>void change("reveal",g.id,item)}>
+              <FileText size={15} className="shrink-0"/><span className="truncate">{fileName(item)}</span>
             </button>
-            <button disabled={saving} aria-label={remove} title={remove} onClick={()=>void save(groups.map((item,j)=>j===i ? {...g,paths:g.paths.filter(p=>p!==path)} : item))}><X size={13}/></button>
+            <button aria-label={remove} title={remove} onClick={()=>void change("remove",g.id,item)}><X size={13}/></button>
           </div>)}
+        </article>)}
       </section>)}
     </div>
   </main>;

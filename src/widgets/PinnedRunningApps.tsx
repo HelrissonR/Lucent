@@ -398,7 +398,7 @@ function AppButton(props: {
             <AppWindowIcon style={{ width: "var(--lb-icon)", height: "var(--lb-icon)" }} className={`lb-muted ${imgClass}`} />
           )}
         </span>
-        {pinned && <Pin size={8} className="pointer-events-none absolute end-0.5 top-0.5 lb-muted" aria-hidden="true" />}
+        {pinned && !running && <Pin size={8} className="pointer-events-none absolute end-0.5 top-0.5 lb-muted" aria-hidden="true" />}
         <span
           className="absolute bottom-[2px] left-1/2 h-[3px] -translate-x-1/2 rounded-full"
           style={{
@@ -498,7 +498,7 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
   const ordered = sectionApps(apps, settings?.appOrder ?? []);
   const scoped = ordered.filter((a) => groupForApp(a.id, groups, settings?.appGroups) === (groupId ?? null));
   const shown = preview || groupId ? scoped : orderApps(scoped, [], settings?.appsMax ?? 0);
-  const firstRunning = shown.findIndex((a) => a.pinnedPath === null);
+  const firstRunning = shown.findIndex((a) => a.windows.length > 0);
   const hasSections = firstRunning > 0;
 
   // Drag one icon sideways to a new slot. Slots are walked by screen `left` (the strip is mirrored in RTL).
@@ -547,8 +547,8 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
         const center = d.rects[d.from].left + d.rects[d.from].width / 2 + dx;
         const rtl = isRtl();
         const to = d.rects.reduce((n, r, i) => n + (i !== d.from && (rtl ? r.left + r.width / 2 > center : r.left + r.width / 2 < center) ? 1 : 0), 0);
-        const pinSection = shown[d.from].pinnedPath !== null;
-        const sectionIndices = shown.flatMap((a, i) => (a.pinnedPath !== null) === pinSection ? [i] : []);
+        const pinSection = shown[d.from].windows.length === 0;
+        const sectionIndices = shown.flatMap((a, i) => (a.windows.length === 0) === pinSection ? [i] : []);
         const bounded = Math.max(sectionIndices[0], Math.min(sectionIndices[sectionIndices.length - 1], to));
         return { ...d, dx, to: bounded };
       });
@@ -563,8 +563,11 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
       const d = dragRef.current;
       setDrag(null);
       if (!d || d.from === d.to) return;
-      // Visible icons are the first ones of the full order, so their indices match.
-      const appOrder = reorderVisible(ordered.map((a) => a.id), shownIds, d.from, d.to);
+      // Reorder only this section in the canonical order so opening a pin doesn't move its saved slot.
+      const closed = shown[d.from]?.windows.length === 0;
+      const ids = shown.filter(a => (a.windows.length === 0) === closed).map(a => a.id);
+      const appOrder = reorderVisible(orderApps(apps, settings?.appOrder ?? []).map(a => a.id), ids,
+        ids.indexOf(shownIds[d.from]), ids.indexOf(shownIds[d.to]));
       void patchSettings((x) => ({ ...x, appOrder })).catch((err) => setError(errorMessage(err)));
     },
     consumeClick: () => {
@@ -728,7 +731,7 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
       <div ref={stripRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
         {(["pinned", "running"] as const).map((kind) => {
-          const entries = shown.filter((app) => (app.pinnedPath !== null) === (kind === "pinned"));
+          const entries = shown.filter((app) => (app.windows.length === 0) === (kind === "pinned"));
           if (!entries.length) return null;
           const label = t(kind === "pinned" ? "organization.pinnedSection" : "organization.runningSection");
           return <Fragment key={kind}>
