@@ -69,6 +69,8 @@ export const pt: Dictionary = {
   "storage.unavailable": "Informações do disco indisponíveis",
   "storage.used": "{used} usados · {percent}%",
   "storage.low": "Pouco espaço em disco",
+  "widget.board.name": "Contêineres",
+  "widget.board.desc": "Organize arquivos e pastas sem mover os originais",
   "widget.news.name": "Notícias",
   "widget.news.desc": "Notícias manuais de tecnologia, concursos, IA, carros, motos e streaming",
   "widget.ip-camera.name": "Captura de câmera IP",

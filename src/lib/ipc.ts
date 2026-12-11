@@ -65,8 +65,8 @@ export const ipc = {
   setDockPosition: (position: DockPosition) => invoke<void>("set_dock_position", { position }),
   setTaskbarMode: (mode: TaskbarMode) => invoke<void>("set_taskbar_mode", { mode }),
   restoreTaskbarAndQuit: () => invoke<void>("restore_taskbar_and_quit"),
-  openWindow: (label: "picker" | "settings" | "setup" | "mini-player" | "news", tab?: string) => invoke<void>("open_window", { label, tab: tab ?? null }),
-  closeWindow: async (label: "picker" | "settings" | "setup" | "mini-player" | "news") => {
+  openWindow: (label: "picker" | "settings" | "setup" | "mini-player" | "news" | "board", tab?: string) => invoke<void>("open_window", { label, tab: tab ?? null }),
+  closeWindow: async (label: "picker" | "settings" | "setup" | "mini-player" | "news" | "board") => {
     // Closing our own window: play the CSS exit (index.css, data-closing) before it is destroyed.
     const root = document.documentElement;
     if (root.dataset.window === label && root.dataset.closing !== "true") {

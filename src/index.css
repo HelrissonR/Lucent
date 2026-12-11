@@ -1978,3 +1978,15 @@ html[data-eco="true"] .lb-frame-preset {
 .lb-app-section.is-vertical { width:100%; min-width:0; height:auto; flex-direction:column; padding:3px 0; }
 .lb-app-section-divider { width:4px; height:76%; margin-inline:10px; background:var(--lb-muted); box-shadow:0 0 0 3px var(--lb-track); }
 .lb-app-section-divider.is-vertical { width:76%; height:4px; margin-block:10px; }
+
+.lb-board { display:flex; flex-direction:column; gap:12px; width:100vw; height:100vh; padding:16px; color:var(--lb-text); background:color-mix(in srgb,var(--lb-surface, #232735) 94%, transparent); border:1px solid var(--lb-track); border-radius:20px; font-size:13px }
+.lb-board :is(header,form,section div,button) { display:flex; align-items:center; gap:7px }
+.lb-board header { cursor:move }
+.lb-board button { background:transparent; color:inherit; border:0; border-radius:8px; padding:6px; cursor:pointer }
+.lb-board button:hover,.lb-board input { background:var(--lb-track) }
+.lb-board button:disabled { opacity:.45 }
+.lb-board input { flex:1; min-width:0; border:0; border-radius:9px; padding:8px; color:inherit }
+.lb-board-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:10px; align-content:start; overflow:auto; padding:2px }
+.lb-board section { padding:10px; border-radius:14px; background:var(--lb-track); min-width:0 }
+.lb-board section.is-over { outline:2px solid var(--lb-accent) }
+.lb-board [role=alert] { color:var(--lb-red) }

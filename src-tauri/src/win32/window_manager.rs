@@ -362,6 +362,7 @@ pub fn modal_spec(label: &str, lang: Lang) -> Option<(f64, f64, &'static str)> {
         "setup" => Some((760.0, 640.0, "Lucent Setup")),
         // Music tile detached from the dock (« Détacher »): dragged anywhere, position kept by the page.
         "mini-player" => Some((330.0, 60.0, "Lucent Music")),
+        "board" => Some((540.0, 460.0, "Lucent • Containers")),
         "news" => Some((400.0, 800.0, "Lucent News")),
         _ => None,
     }
@@ -439,6 +440,10 @@ pub fn open_modal(app: &AppHandle, label: &str, tab: Option<&str>) -> Result<(),
         if let Some(tab) = tab {
             let _ = app.emit_to(label, "settings:navigate", tab);
         }
+        if label == "board" {
+            window.unminimize().map_err(|e| e.to_string())?;
+            return window.set_focus().map_err(|e| e.to_string());
+        }
         center_and_show(app, &window);
         return Ok(());
     }
@@ -463,7 +468,7 @@ fn build_modal(app: &AppHandle, label: &str, tab: Option<&str>, width: f64, heig
         .inner_size(width, height)
         .decorations(false)
         .transparent(true)
-        .always_on_top(true)
+        .always_on_top(label != "board")
         .skip_taskbar(true)
         .shadow(false)
         .resizable(false)
@@ -471,6 +476,9 @@ fn build_modal(app: &AppHandle, label: &str, tab: Option<&str>, width: f64, heig
         .visible(false);
     if let Some(args) = shared_browser_args(app) {
         builder = builder.additional_browser_args(&args);
+    }
+    if label == "board" {
+        builder = builder.resizable(true).min_inner_size(320.0, 240.0);
     }
     let window = builder.build().map_err(|e| format!("could not create the {label} window: {e}"))?;
     crate::app_icon::apply_to(&window);

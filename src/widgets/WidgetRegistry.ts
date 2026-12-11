@@ -94,6 +94,7 @@ import { MicrophoneWidget, RecentFilesWidget } from "./ActivityWidgets";
 import { DayTimelineWidget, SunWidget } from "./DayWidgets";
 import { MediaFrameWidget } from "./MediaFrameWidget";
 import { UsbEjectWidget } from "./UsbEjectWidget";
+import { BoardWidget } from "./DesktopBoard";
 import { DesktopsWidget, ShelfWidget } from "./WorkspaceWidgets";
 
 const S1: Span[] = ["1x1"];
@@ -131,6 +132,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
   weather: ["network:fetch"],
   prayer: ["network:fetch"],
   recent: ["fs:read"],
+  board: ["fs:read", "fs:appdata", "system:windows"],
   folders: ["fs:read"],
   desktops: ["system:windows"],
   shelf: ["fs:read", "fs:appdata"],
@@ -199,6 +201,7 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "prayer", name: "Prayer Times", description: "Next prayer, countdown and adhan alerts (Mawaqit or city)", category: "Utilities", sizes: S123, defaultSize: "2x1", icon: MoonStar, keywords: ["prière", "salat", "adhan", "mawaqit", "mosquée", "mosque", "islam", "aladhan"], providerId: "prayer", component: PrayerTimesWidget },
   { id: "recent", name: "Recently Opened", description: "Your latest files and folders, one click to reopen", category: "Utilities", sizes: S12, defaultSize: "2x1", icon: FileClock, keywords: ["recent", "files", "fichiers", "récents", "documents"], component: RecentFilesWidget },
   { id: "sun", name: "Sunrise & Sunset", description: "From your weather location, computed on this PC", category: "Utilities", sizes: S123, defaultSize: "2x1", icon: Sunrise, keywords: ["sun", "soleil", "lever", "coucher", "daylight", "jour"], component: SunWidget },
+  { id: "board", name: "Desktop containers", description: "Group local files and folders without moving them", category: "Utilities", sizes: S12, defaultSize: "2x1", icon: FolderOpen, keywords: ["containers", "desktop", "arquivos", "documentos", "pastas"], component: BoardWidget },
   { id: "folders", name: "Quick Folders", description: "Downloads, Screenshots, Recent, Recycle Bin", category: "Utilities", sizes: S123, defaultSize: "2x1", icon: FolderOpen, keywords: ["explorer", "files", "downloads"], component: QuickFoldersWidget },
   { id: "stopwatch", name: "Stopwatch", description: "Start, pause and reset", category: "Utilities", sizes: S12, defaultSize: "1x1", icon: Watch, keywords: ["timer", "lap"], component: StopwatchWidget },
   { id: "desktops", name: "Virtual Desktops", description: "Task View desktops: click a dot to switch, wheel to move, add one", category: "System", sizes: S123, defaultSize: "2x1", icon: Layers, keywords: ["bureaux virtuels", "task view", "workspaces", "espaces", "desktop"], component: DesktopsWidget },

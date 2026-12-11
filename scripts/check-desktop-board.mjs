@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import { addReferences } from "../src/lib/desktopBoard.ts";
+const original = [{name:"A", paths:["C:\\a.pdf"]}, {name:"B", paths:[]}];
+const added = addReferences(original, 1, ["C:\\a.pdf", "C:\\A.pdf", "D:\\a.pdf"]);
+assert.deepEqual(added[1].paths, ["C:\\A.pdf", "D:\\a.pdf"]);
+assert.equal(added[0], original[0]);
+assert.deepEqual(original[1].paths, []);
+assert.deepEqual(addReferences(original, -1, ["C:\\b.pdf"]), original);
+assert.equal(addReferences(original, 1, Array.from({length:100},(_,i)=>String(i)))[1].paths.length,100);
+console.log("Desktop container references passed");

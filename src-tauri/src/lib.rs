@@ -320,6 +320,7 @@ pub fn run() {
             commands::app_recent_files,
             commands::browser_profiles,
             commands::launch_browser_profile,
+            commands::desktop_board,
             commands::shelf_list,
             commands::shelf_add,
             commands::shelf_remove,

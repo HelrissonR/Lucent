@@ -34,3 +34,12 @@ Atualizacao: conjuntos independentes e perfil preservado
 - Licencas, creditos, commits/fontes e o arquivo editavel dos assets estao em licencas. Os conjuntos mantem suas licencas individuais; o codigo do Lucent continua com sua licenca existente.
 - Para atualizar preservando o perfil, extraia na mesma pasta e mantenha perfil-teste. Este iniciador tambem aceita perfil-local.txt, contendo um caminho absoluto para um perfil de teste JA existente. Se houver ponteiro invalido, ele para; nao cria outro perfil nem redefine dados. A entrega local preparada para este usuario ja aponta ao perfil ativo anterior. O ponteiro local nao e enviado ao GitHub nem contem os dados/configuracoes.
 - Feche o Lucent normalmente e execute Iniciar-Teste.cmd. Nenhum processo e encerrado automaticamente. O banco atual nao e substituido pelo perfil-inicial.db. Nao remova a pasta do perfil anterior enquanto o ponteiro a utilizar.
+
+## Contêineres
+Adicione Contêineres em Utilitários. Clique no widget, digite um nome e use +.
+Arraste arquivos ou pastas locais do Explorador para o grupo desejado.
+Clique para localizar. O X remove apenas a referência. Grupos vazios podem ser excluídos.
+O botão Área de trabalho mantém o painel atrás das janelas enquanto estiver aberto.
+Os grupos são compartilhados pelos widgets deste perfil. Até 32 grupos e 256 itens por grupo,
+com limite total de 1 MiB de metadados. Caminhos contendo % não são aceitos.
+A posição e o modo de janela não persistem ao fechar.
