@@ -1,4 +1,4 @@
 
 # Keep third-party artwork bytes identical to the published source hashes.
-src/assets/real-icon-packs/** -text
+src/assets/real-icon-packs/** -text whitespace=cr-at-eol
 public/licenses/icon-pack-sources.zip -text
