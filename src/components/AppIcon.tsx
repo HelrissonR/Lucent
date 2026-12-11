@@ -3,6 +3,8 @@
 import { AppWindow } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSettings } from "../lib/hooks";
+import { LibraryIcon } from "./IconLibrary";
+import { appLibraryIcon } from "../lib/iconLibrary";
 import { IconArtwork } from "./IconArtwork";
 import { ipc } from "../lib/ipc";
 
@@ -36,11 +38,14 @@ export function useIcon(path: string): string | null {
 export function AppIcon({ iconKey, size = 24 }: { iconKey: string; size?: number }) {
   const url = useIcon(iconKey);
   const settings = useSettings();
+  const chosen = settings?.appLibraryIcons?.[iconKey];
+  const libraryId = appLibraryIcon("", iconKey, chosen, settings?.iconStyle ?? "original");
+  if (libraryId) return <LibraryIcon id={libraryId} style={chosen === "native" ? "original" : settings?.iconStyle} size={size} />;
   const image = url ? (
     <img src={url} alt="" className="shrink-0 object-contain" style={{ width: size, height: size }} draggable={false} />
   ) : (
     <AppWindow size={Math.round(size * 0.82)} className="shrink-0 lb-muted" />
   );
-  return <IconArtwork style={settings?.iconStyle} size={size}>{image}</IconArtwork>;
+  return <IconArtwork style={chosen === "native" ? "original" : settings?.iconStyle} size={size}>{image}</IconArtwork>;
 }
 

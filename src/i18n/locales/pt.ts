@@ -1,6 +1,17 @@
 import type { Dictionary } from "../translations";
 
 export const pt: Dictionary = {
+  "organization.automaticIcon": "Automático (sugerido)",
+  "organization.nativeIcon": "Ícone original do app",
+  "organization.searchIcons": "Buscar ícones ou temas…",
+  "organization.noIcons": "Nenhum ícone encontrado.",
+  "organization.librarySource": "Biblioteca local Ionicons · MIT · Variantes Lucent, não pacotes oficiais dos sistemas.",
+  "organization.chooseIcon": "Escolher ícone da biblioteca",
+  "organization.categoryIcon": "Ícone da categoria",
+  "organization.categoryIconName": "Ícone de {name}",
+  "organization.pinnedSection": "Fixados",
+  "organization.runningSection": "Abertos",
+
   "news.panelFailed": "Não foi possível abrir ou ajustar o painel. Feche e tente novamente.",
   "news.backToHeadlines": "Voltar às manchetes",
   "news.publisher": "Abrir na fonte",
@@ -31,7 +42,7 @@ export const pt: Dictionary = {
   "organization.remove": "Excluir grupo {name}; manter os itens",
   "organization.invalidName": "Use um nome de categoria diferente (até 32 caracteres, 12 grupos).",
   "organization.iconLibrary": "Biblioteca de estilos de ícones",
-  "organization.iconHint": "Acabamentos inspirados nos sistemas, mantendo o desenho original de cada app. O botão direito permite escolher um estilo por aplicativo.",
+  "organization.iconHint": "Bibliotecas locais de ícones em quatro estilos. Apps reconhecidos recebem ícones do conjunto; escolha outro pelo botão direito. Apps sem correspondência mantêm seu ícone original.",
   "organization.collectionHint": "Apps e widgets desta categoria. Use o botão direito para mover ou remover um item.",
   "organization.empty": "Este grupo está vazio. Adicione apps ou widgets pelo menu do botão direito.",
   "widget.collection.name": "Grupo",

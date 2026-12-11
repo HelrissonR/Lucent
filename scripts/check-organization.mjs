@@ -11,3 +11,6 @@ assert.equal(detached[0].span,'2x1');
 assert.equal(iconStyleOf('invalid'),'original');
 for(const style of ['ios','hyperos','oneui','macos'])assert.equal(iconStyleOf(style),style);
 console.log('organization compatibility checks passed');
+
+assert.equal(groupsOf([{id:'games',name:'Jogos',icon:'game-controller'}])[0].icon,'game-controller');
+assert.equal(groupsOf([{id:'games',name:'Jogos',icon:'../unsafe'}])[0].icon,undefined);

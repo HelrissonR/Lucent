@@ -23,3 +23,10 @@ Para encerrar: menu do Lucent na bandeja > Sair. Se alterar o modo da barra nati
 Nao e uma versao assinada ou um instalador. Nao ignore bloqueios de seguranca do Windows; registre a mensagem se ocorrer. Nenhum merge ou release foi realizado. Para voltar ao Lucent atual, feche o teste e abra sua instalacao habitual. A pasta perfil-teste pode ser removida depois de encerrar o aplicativo.
 
 Ao relatar problemas, informe Windows 10/11 e versao, widget, passos, resultado esperado/observado. Nao envie credenciais, URLs privadas de cameras ou dados pessoais.
+
+
+Atualizacao da biblioteca local de icones:
+- Secoes Fixados e Abertos agora tem rotulos, contagem, fundos diferentes e divisor reforcado, tambem no dock vertical. Um fixado aberto permanece em Fixados com indicador de execucao.
+- O pacote inclui 43 desenhos Ionicons em 4 variantes locais Lucent (iOS, macOS, One UI e HyperOS), totalizando 172 SVGs. Sao variantes inspiradas, nao pacotes oficiais dos fabricantes. Nao ha downloads de icones em tempo de uso. Licenca MIT em LICENCA-Ionicons.txt.
+- Selecione o estilo em Grupos e estilos de icones. Chrome, Edge, Firefox, Discord, Steam, WhatsApp, Slack, GitHub Desktop, Skype, Docker Desktop e Figma tem correspondencia automatica por executavel. Outros apps preservam seus icones. No menu de cada app, Escolher icone da biblioteca permite buscar e escolher qualquer desenho, usar Automatico ou restaurar Icone original do app.
+- Categorias: clique no icone junto ao nome para abrir a biblioteca e buscar por tema. Automatico sugere pelo nome: Jogos, Trabalho, Estudos, Musica, Noticias, IA, etc. A escolha manual permanece ao renomear. Confira reinicio, desagrupamento e exclusao sem perda de conteudo.

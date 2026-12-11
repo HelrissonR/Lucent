@@ -145,10 +145,11 @@ export interface Settings {
   appOrder: string[];
   /** How many app icons the dock shows (0 = all). */
   appsMax: number;
-  dockGroups?: { id: string; name: string }[];
+  dockGroups?: { id: string; name: string; icon?: string }[];
   appGroups?: Record<string, string>;
   iconStyle?: string;
   appIconStyles?: Record<string, string>;
+  appLibraryIcons?: Record<string, string>;
   newsOpacity?: number;
   newsFontSize?: number;
   newsSide?: string;

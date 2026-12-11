@@ -1,4 +1,4 @@
-export type DockGroup = { id: string; name: string };
+export type DockGroup = { id: string; name: string; icon?: string };
 export const ICON_STYLES = ["original", "ios", "hyperos", "oneui", "macos"] as const;
 export type IconStyle = typeof ICON_STYLES[number];
 export function iconStyleOf(value: unknown): IconStyle { return ICON_STYLES.includes(value as IconStyle) ? value as IconStyle : "original"; }
@@ -8,7 +8,7 @@ export function groupsOf(value: unknown): DockGroup[] {
   return value.flatMap((item) => {
     if (!item || typeof item.id !== "string" || !/^[a-zA-Z0-9_-]{1,64}$/.test(item.id) || typeof item.name !== "string" || !item.name.trim() || seen.has(item.id)) return [];
     seen.add(item.id);
-    return [{ id: item.id, name: item.name.trim().slice(0, 32) }];
+    return [{ id: item.id, name: item.name.trim().slice(0, 32), ...(typeof item.icon === "string" && /^[a-z0-9-]{1,64}$/.test(item.icon) ? { icon: item.icon } : {}) }];
   }).slice(0, 12);
 }
 export function groupForApp(id: string, groups: DockGroup[], assignments: Record<string, string> | undefined): string | null {

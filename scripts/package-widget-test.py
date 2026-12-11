@@ -20,6 +20,7 @@ shutil.copy2(exe, package / 'target/lucent.exe')
 for source in (root / 'scripts/test-package').iterdir():
     if source.is_file():
         shutil.copy2(source, package / source.name)
+shutil.copy2(root / 'public/licenses/ionicons.txt', package / 'LICENCA-Ionicons.txt')
 settings = {'schema': 8, 'language': 'pt', 'launchAtLogin': False, 'taskbarMode': 'native',
             'hasCompletedSetup': True, 'position': 'top', 'dockAllMonitors': False,
             'winKeySearch': False, 'winKeyMenu': False, 'macosWindowAnimation': False}

@@ -178,7 +178,7 @@ pub const MAX_CUSTOM_CSS: usize = 32 * 1024;
 pub const SCHEMA: u32 = 8;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DockGroup { pub id: String, pub name: String }
+pub struct DockGroup { pub id: String, pub name: String, #[serde(default, skip_serializing_if = "Option::is_none")] pub icon: Option<String> }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -247,6 +247,7 @@ pub struct Settings {
     pub app_groups: std::collections::HashMap<String, String>,
     pub icon_style: String,
     pub app_icon_styles: std::collections::HashMap<String, String>,
+    pub app_library_icons: std::collections::HashMap<String, String>,
     pub news_opacity: f64,
     pub news_font_size: u32,
     pub news_side: String,
@@ -340,6 +341,7 @@ impl Default for Settings {
             app_groups: std::collections::HashMap::new(),
             icon_style: "original".into(),
             app_icon_styles: std::collections::HashMap::new(),
+            app_library_icons: std::collections::HashMap::new(),
             news_opacity: 0.94,
             news_font_size: 16,
             news_side: "right".into(),
@@ -373,14 +375,19 @@ impl Default for Settings {
     }
 }
 
+fn valid_icon_id(id: &str) -> bool { !id.is_empty() && id.len() <= 64 && id.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-') }
+
 impl Settings {
     pub fn normalize_organization(&mut self) {
         let styles = ["original", "ios", "hyperos", "oneui", "macos"];
         if !styles.contains(&self.icon_style.as_str()) { self.icon_style = "original".into(); }
         self.app_icon_styles.retain(|key, style| key.len() <= 4096 && styles.contains(&style.as_str()));
         if self.app_icon_styles.len() > 512 { self.app_icon_styles.clear(); }
+        self.app_library_icons.retain(|key, icon| key.len() <= 4096 && valid_icon_id(icon));
+        if self.app_library_icons.len() > 512 { self.app_library_icons.clear(); }
         let mut seen = std::collections::HashSet::new();
         self.dock_groups.retain_mut(|group| {
+            if group.icon.as_deref().is_some_and(|id| !valid_icon_id(id)) { group.icon = None; }
             group.name = group.name.trim().chars().take(32).collect();
             !group.name.is_empty() && !group.id.is_empty() && group.id.len() <= 64
                 && group.id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') && seen.insert(group.id.clone())
@@ -705,9 +712,13 @@ mod organization_tests {
         settings.icon_style = "invalid".into();
         settings.news_opacity = f64::NAN;
         settings.news_font_size = 999;
-        settings.dock_groups = vec![DockGroup { id: "work".into(), name: " Work ".into() }, DockGroup { id: "work".into(), name: "Duplicate".into() }];
+        settings.dock_groups = vec![DockGroup { id: "work".into(), name: " Work ".into(), icon: Some("../invalid".into()) }, DockGroup { id: "work".into(), name: "Duplicate".into(), icon: None }];
         settings.app_groups.insert("app".into(), "missing".into());
+        settings.app_library_icons.insert("app".into(), "../../bad".into());
+        settings.app_library_icons.insert("game".into(), "game-controller".into());
         settings.normalize_organization();
+        assert_eq!(settings.app_library_icons.len(), 1);
+        assert_eq!(settings.dock_groups[0].icon, None);
         assert_eq!(settings.icon_style, "original");
         assert_eq!(settings.news_opacity, 0.94);
         assert_eq!(settings.news_font_size, 22);

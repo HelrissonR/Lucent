@@ -13,6 +13,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AppWindow as AppWindowIcon, Clock, FolderOpen, OctagonX, Pin, PinOff, Plus, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
 import { Fragment, useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
+import { IconLibraryPicker, LibraryIcon } from "../components/IconLibrary";
+import { appLibraryIcon } from "../lib/iconLibrary";
 import { Popover } from "../components/ui";
 import { WindowPreviewCard } from "../components/WindowPreviewCard";
 import { getHub, useHub } from "../engine/DataHub";
@@ -137,6 +139,10 @@ function AppButton(props: {
   const icon = useIcon(app.iconKey);
   const iconSettings = useSettings();
   const iconStyle = iconStyleOf(iconSettings?.appIconStyles?.[app.id] ?? iconSettings?.iconStyle);
+  const libraryChoice = iconSettings?.appLibraryIcons?.[app.id];
+  const libraryId = appLibraryIcon(app.name, app.exePath ?? app.launchPath ?? app.iconKey, libraryChoice, iconStyle);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const chooseIcon = (id?: string) => void patchSettings((s) => { const map = { ...s.appLibraryIcons }; if (id) map[app.id] = id; else delete map[app.id]; return { ...s, appLibraryIcons: map }; }).catch((e) => onError(errorMessage(e)));
   const groups = groupsOf(iconSettings?.dockGroups);
   const [menu, setMenu] = useState(false);
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
@@ -235,7 +241,7 @@ function AppButton(props: {
     const id = pinned ? app.id : target!;
     try {
       if (!pinned) await ipc.pinApp(target!, app.name, app.iconKey);
-      await patchSettings((s) => ({ ...s, appGroups: { ...s.appGroups, [id]: group }, appIconStyles: s.appIconStyles?.[app.id] ? { ...s.appIconStyles, [id]: s.appIconStyles[app.id] } : s.appIconStyles }));
+      await patchSettings((s) => ({ ...s, appGroups: { ...s.appGroups, [id]: group }, appLibraryIcons: s.appLibraryIcons?.[app.id] ? { ...s.appLibraryIcons, [id]: s.appLibraryIcons[app.id] } : s.appLibraryIcons, appIconStyles: s.appIconStyles?.[app.id] ? { ...s.appIconStyles, [id]: s.appIconStyles[app.id] } : s.appIconStyles }));
       window.dispatchEvent(new CustomEvent("lucent:ensure-collection", { detail: group }));
       onChanged();
     } catch (e) { onError(errorMessage(e)); }
@@ -306,6 +312,7 @@ function AppButton(props: {
         { id: "manage-groups", label: t("organization.manage"), onSelect: () => window.dispatchEvent(new Event("lucent:organize")) },
       ],
     },
+    { id: "choose-icon", label: t("organization.chooseIcon"), icon: AppWindowIcon, onSelect: () => setLibraryOpen(true) },
     {
       id: "icon-style", label: t("organization.appIconStyle"), icon: AppWindowIcon,
       submenu: [
@@ -374,12 +381,12 @@ function AppButton(props: {
         <span
           data-mag-icon=""
           className="lb-icon-art flex items-center justify-center"
-          data-icon-style={iconStyle}
+          data-icon-style={libraryId || libraryChoice === "native" ? "original" : iconStyle}
           style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", ["--lb-away" as string]: away }}
           // The bounce runs until the app has a window (checked once per hop, so it always lands), 10 s at most.
           onAnimationIteration={() => (running || Date.now() - bounceSince.current > 10_000) && setBouncing(false)}
         >
-          {icon ? (
+          {libraryId ? <LibraryIcon id={libraryId} style={iconStyle} className={imgClass} /> : icon ? (
             <img
               src={icon}
               alt=""
@@ -428,6 +435,7 @@ function AppButton(props: {
           </button>
         )}
       </Popover>
+      <Popover anchor={ref} open={libraryOpen} onClose={() => setLibraryOpen(false)} width={390} testId="app-icon-library"><div className="mb-3 flex items-center justify-between gap-2"><strong className="truncate">{app.name}</strong><button className="lb-icon-btn lb-focus p-1" aria-label={t("common.close")} onClick={() => setLibraryOpen(false)}><X size={16} /></button></div><IconLibraryPicker selected={libraryChoice} style={iconStyle} onSelect={chooseIcon} onReset={() => chooseIcon()} onNative={() => chooseIcon("native")} /></Popover>
       {ctx && <ContextMenu x={ctx.x} y={ctx.y} items={ctxItems} preferUp={getHub().position === "bottom"} onClose={() => setCtx(null)} />}
     </>
   );
@@ -522,7 +530,7 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
       if (!p.started) {
         if (Math.abs(dx) <= 6 || Math.abs(dx) <= Math.abs(e.clientY - p.y) * 1.2) return;
         const from = shownIds.indexOf(p.id);
-        const buttons = [...(stripRef.current?.querySelectorAll<HTMLElement>(":scope > [data-app-id]") ?? [])];
+        const buttons = [...(stripRef.current?.querySelectorAll<HTMLElement>(":scope > [data-app-section] > [data-app-id]") ?? [])];
         if (from < 0 || buttons.length !== shownIds.length) return void (press.current = null);
         // The dock's own drag (pointer capture on the pill) must not see this one.
         e.stopPropagation();
@@ -719,12 +727,18 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
   return (
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
       <div ref={stripRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
-        {shown.map((app, i) => (
-          <Fragment key={app.id}>
-          {hasSections && i === firstRunning && <span role="separator" aria-label={t("organization.pinsRunningDivider")} title={t("organization.pinsRunningDivider")} className={`lb-app-section-divider ${vertical ? "is-vertical" : ""}`} />}
-          <AppButton app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
-          </Fragment>
-        ))}
+        {(["pinned", "running"] as const).map((kind) => {
+          const entries = shown.filter((app) => (app.pinnedPath !== null) === (kind === "pinned"));
+          if (!entries.length) return null;
+          const label = t(kind === "pinned" ? "organization.pinnedSection" : "organization.runningSection");
+          return <Fragment key={kind}>
+            {hasSections && kind === "running" && <span role="separator" aria-orientation={vertical ? "horizontal" : "vertical"} aria-label={t("organization.pinsRunningDivider")} className={`lb-app-section-divider ${vertical ? "is-vertical" : ""}`} />}
+            <div role="group" aria-label={label} data-app-section={kind} className={`lb-app-section is-${kind} ${vertical ? "is-vertical" : ""}`}>
+              <span className="lb-app-section-label"><span>{label}</span><span>{entries.length}</span></span>
+              {entries.map((app) => <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(shown.indexOf(app), app.id)} />)}
+            </div>
+          </Fragment>;
+        })}
         {shown.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>
       {hover && hovered && (
