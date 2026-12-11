@@ -128,14 +128,15 @@ pub fn overlay_ready(app: AppHandle, window: WebviewWindow) {
     // Win32 show + SetWindowPos belong on the main thread.
     let h = app.clone();
     let _ = app.run_on_main_thread(move || {
-        // The main dock's page is up: only now does the taskbar go (see `setup`).
-        if label == "dock" && window_manager::first_dock_report() {
+        // Show the committed dock before potentially slow Explorer calls (AppBar state,
+        // desktop icon snapshot). Recompute work areas after applying the chosen mode.
+        let first = label == "dock" && window_manager::first_dock_report();
+        window_manager::mark_overlay_ready(&h, &label);
+        if first {
+            crate::diagnostics::startup_phase("dock");
             let mode = h.state::<AppState>().settings.read().taskbar_mode.clone();
             taskbar::apply(TaskbarMode::parse(&mode));
-        }
-        window_manager::mark_overlay_ready(&h, &label);
-        if label == "dock" {
-            crate::diagnostics::startup_phase("dock");
+            window_manager::relayout_and_broadcast(&h);
             crate::start_background(&h);
         }
     });

@@ -31,5 +31,6 @@ assert.ok(native.includes("START.call_once"));
 assert.ok(native.indexOf("worker.join()") < native.indexOf("window_manager::layout_windows(&handle)"));
 const commands = read("src-tauri/src/commands.rs");
 assert.match(commands, /mark_overlay_ready\(&h, &label\);[^}]+crate::start_background\(&h\)/);
+assert.ok(commands.indexOf("mark_overlay_ready(&h, &label)") < commands.indexOf("taskbar::apply(TaskbarMode::parse(&mode))"));
 assert.match(read("src/components/DockContainer.tsx"), /layout && settings\) \{[^}]*ipc.overlayReady/);
 console.log("Startup dictionary loading, guardian and dock readiness checks passed");
