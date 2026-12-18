@@ -240,7 +240,7 @@ function AppVolumeRow({ app, onChanged, onError }: { app: AppAudio; onChanged: (
 
 // ---------------------------------------------------------------- widget
 
-export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
+export function VolumeWidget({ span, preview: previewProp, inline = false }: WidgetProps & { inline?: boolean }) {
   const { t } = useI18n();
   const preview = usePreview() || !!previewProp;
   const live = useAudio();
@@ -297,7 +297,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
     stepMaster(step);
   };
 
-  const [apps, setApps, appsError] = useAppSessions(open && !preview);
+  const [apps, setApps, appsError] = useAppSessions((open || inline) && state.available && !preview);
   const onAppError = useCallback((e: string) => setError(e), []);
 
   const setVolume = (v: number) => {
@@ -332,40 +332,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
   const label = state.available ? (state.muted ? t("volume.muted") : `${shown}%`) : "–";
   const wide = span !== "1x1";
 
-  return (
-    <>
-      <WidgetCard
-          span={span}
-          cardRef={ref}
-          title={error ?? (state.available ? `${state.deviceName} · ${label}` : t("volume.unavailable"))}
-          onClick={() => !preview && state.available && setOpen((o) => !o)}
-          onWheel={onCardWheel}
-          className="cursor-pointer gap-2"
-          fit="icon"
-        >
-          <div data-testid="volume-widget" className={`flex min-w-0 items-center gap-2 ${wide ? "w-full" : "justify-center"}`}>
-            <VolumeGlyph level={state.available ? level : "muted"} size={wide ? 18 : 17} />
-            {wide ? (
-              <div className="min-w-0 flex-1 leading-tight">
-                <div className="flex items-baseline justify-between gap-1">
-                  <span className="truncate font-semibold">{t("volume.title")}</span>
-                  <span className="shrink-0 font-semibold tabular-nums">{label}</span>
-                </div>
-                <div className="mt-1 h-1 w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
-                  <div
-                    className="h-full rounded-full transition-[width] duration-150"
-                    style={{ width: `${state.muted ? 0 : shown}%`, background: "var(--lb-accent)" }}
-                  />
-                </div>
-              </div>
-            ) : (
-              <StableValue widest="100%" className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-small)" }}>
-                {state.available ? (state.muted ? "0%" : `${shown}%`) : "–"}
-              </StableValue>
-            )}
-          </div>
-        </WidgetCard>
-      <Popover anchor={ref} open={open && !preview} onClose={() => setOpen(false)} width={320}>
+  const panel = (
         <div data-testid="volume-popover" className="lb-thin-scroll -me-1.5 flex max-h-[420px] flex-col gap-3 overflow-y-auto pe-1.5">
           <div className="flex items-center gap-2">
             <button
@@ -427,6 +394,44 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
             </div>
           )}
         </div>
+  );
+  if (inline) return state.available ? panel : <div className="lb-muted">{t("volume.unavailable")}</div>;
+
+  return (
+    <>
+      <WidgetCard
+          span={span}
+          cardRef={ref}
+          title={error ?? (state.available ? `${state.deviceName} · ${label}` : t("volume.unavailable"))}
+          onClick={() => !preview && state.available && setOpen((o) => !o)}
+          onWheel={onCardWheel}
+          className="cursor-pointer gap-2"
+          fit="icon"
+        >
+          <div data-testid="volume-widget" className={`flex min-w-0 items-center gap-2 ${wide ? "w-full" : "justify-center"}`}>
+            <VolumeGlyph level={state.available ? level : "muted"} size={wide ? 18 : 17} />
+            {wide ? (
+              <div className="min-w-0 flex-1 leading-tight">
+                <div className="flex items-baseline justify-between gap-1">
+                  <span className="truncate font-semibold">{t("volume.title")}</span>
+                  <span className="shrink-0 font-semibold tabular-nums">{label}</span>
+                </div>
+                <div className="mt-1 h-1 w-full overflow-hidden rounded-full" style={{ background: "var(--lb-track)" }}>
+                  <div
+                    className="h-full rounded-full transition-[width] duration-150"
+                    style={{ width: `${state.muted ? 0 : shown}%`, background: "var(--lb-accent)" }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <StableValue widest="100%" className="font-semibold tabular-nums" style={{ fontSize: "var(--lb-small)" }}>
+                {state.available ? (state.muted ? "0%" : `${shown}%`) : "–"}
+              </StableValue>
+            )}
+          </div>
+        </WidgetCard>
+      <Popover anchor={ref} open={open && !preview} onClose={() => setOpen(false)} width={320}>
+        {panel}
       </Popover>
     </>
   );

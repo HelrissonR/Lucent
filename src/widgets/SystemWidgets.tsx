@@ -4,6 +4,7 @@
 // load, the apps using the most memory, VRAM and every fixed drive.
 
 import {
+  ArrowLeft, ChevronRight, SlidersHorizontal, X,
   ArrowDown,
   ArrowUp,
   BatteryCharging,
@@ -26,6 +27,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { VolumeWidget } from "./VolumeWidget";
 import { BluetoothView, WifiView } from "../components/SystemMenu";
 import { Popover, ProgressBar, Sparkline, StableValue, WidgetCard, usageColor } from "../components/ui";
 import { useI18n, type Translate, type TranslationKey } from "../i18n";
@@ -111,6 +113,92 @@ export function useRadios() {
   });
 
   return { state, toggle, busy, last };
+}
+
+export function ControlCenterWidget(props: WidgetProps) {
+  const { t } = useI18n();
+  const preview = usePreview();
+  const anchor = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const title = t("widget.control-center.name");
+  return <>
+    <WidgetCard span={props.span} cardRef={anchor} title={title}
+      onClick={() => !preview && !props.preview && setOpen(value => !value)}>
+      <SlidersHorizontal size={18} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
+      {props.span !== "1x1" && <span className="truncate font-semibold">{title}</span>}
+    </WidgetCard>
+    <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} width={400} testId="control-center">
+      <ControlPanel {...props} close={() => setOpen(false)} />
+    </Popover>
+  </>;
+}
+
+function ControlPanel({ close, ...props }: WidgetProps & { close: () => void }) {
+  const { t } = useI18n();
+  const history = useTelemetry();
+  const { last, state, busy, toggle } = useRadios();
+  const settings = useSettings();
+  const [page, setPage] = useState<"home" | "wifi" | "bluetooth" | "monitor">("home");
+  const back = () => setPage("home");
+  const enabled = (id: string) => !settings?.disabledModules?.includes(id);
+  const radios = enabled("quick-toggles");
+  const monitor = ["cpu", "ram", "gpu", "cpu-temp", "storage", "network"].some(enabled);
+  const network = last && networkStatus(last, t);
+  const Battery = last ? batteryIcon(last) : BatteryFull;
+  const tile = "lb-row lb-focus flex min-w-0 items-center gap-2 rounded-xl border-none p-3 text-start";
+  const surface = { background: "var(--lb-track)", color: "var(--lb-text)" };
+
+  if (radios && (page === "wifi" || page === "bluetooth")) {
+    const View = page === "wifi" ? WifiView : BluetoothView;
+    return <View onBack={back} radioOn={state(page)}
+      radio={{ on: state(page), busy: busy !== null, onToggle: () => void toggle(page) }}
+      openPage={uri => { close(); void ipc.openTarget(uri).catch(() => undefined); }} />;
+  }
+
+  return <div className="flex flex-col gap-3">
+    <div className="flex items-center gap-2">
+      {page !== "home" && <button className="lb-icon-btn h-7 w-7" aria-label={t("setup.back")} onClick={back}><ArrowLeft size={16} /></button>}
+      <strong className="flex-1">{t("widget.control-center.name")}</strong>
+      <button className="lb-icon-btn h-7 w-7" aria-label={t("common.close")} onClick={close}><X size={16} /></button>
+    </div>
+    {page === "monitor" && monitor ? <SystemMonitorPanel history={history} open /> : <>
+      {radios && <div className="grid grid-cols-2 gap-2">
+        {(["wifi", "bluetooth"] as const).map(key => {
+          const Icon = key === "wifi" ? Wifi : Bluetooth;
+          const label = t(`toggle.${key}`);
+          const on = state(key);
+          return <button key={key} className={tile} style={surface} onClick={() => setPage(key)}
+            title={t(on === null ? "toggle.unavailable" : on ? "toggle.on" : "toggle.off", { label })}>
+            <Icon size={18} style={{ color: on ? "var(--lb-accent)" : "var(--lb-faint)" }} />
+            <span className="flex-1 truncate font-semibold">{label}</span><ChevronRight size={14} />
+          </button>;
+        })}
+        <div className="col-span-2 flex h-11 gap-2">
+          <TogglePill icon={RadioTower} label={t("toggle.hotspot")} on={state("hotspot")} busy={busy !== null} showLabel onClick={() => void toggle("hotspot")} />
+          <TogglePill icon={Moon} label={t("toggle.focus")} on={settings?.doNotDisturb ?? false} busy={false} showLabel
+            onClick={() => void patchSettings(s => ({ ...s, doNotDisturb: !s.doNotDisturb }))} />
+        </div>
+      </div>}
+      <div className="flex gap-2">
+        {enabled("network") && <div className={tile + " flex-1"} style={surface}>
+          <div className="min-w-0 flex-1"><strong>{t("metric.network")}</strong>
+            <div className="lb-muted truncate text-xs" title={network?.text}>{network?.text}</div>
+          </div>
+          {last ? METRICS.network.format(last, t) : "–"}
+        </div>}
+        {enabled("battery") && <div className={tile} style={surface}>
+          <Battery size={19} style={{ color: "var(--lb-green)" }} />
+          <div><div className="lb-muted text-xs">{t("metric.battery")}</div>{last ? METRICS.battery.format(last, t) : "–"}</div>
+        </div>}
+      </div>
+      {monitor && <button className={tile} style={surface} onClick={() => setPage("monitor")}>
+        <Cpu size={18} /><span className="flex-1 font-semibold">{t("monitor.title")}</span>
+        {last && <span className="lb-muted text-xs tabular-nums">CPU {formatPercent(last.cpuPercent)} · RAM {formatPercent(last.ramPercent)}</span>}
+        <ChevronRight size={14} />
+      </button>}
+      {enabled("volume") && <VolumeWidget {...props} inline />}
+    </>}
+  </div>;
 }
 
 export function QuickTogglesWidget({ span }: WidgetProps) {

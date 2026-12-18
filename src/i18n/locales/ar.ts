@@ -76,6 +76,8 @@ export const ar: Dictionary = {
   "storage.low": "Low disk space",
   "widget.board.name": "Desktop containers",
   "widget.board.desc": "Group files and folders without moving them",
+  "widget.control-center.name": "مركز التحكم",
+  "widget.control-center.desc": "Wi-Fi · Bluetooth · مستوى الصوت · الشبكة · البطارية · مراقب النظام",
   "widget.news.name": "News",
   "widget.news.desc": "Manual news: technology, exams, AI, cars, motorcycles and streaming",
   "widget.ip-camera.name": "IP camera snapshot",

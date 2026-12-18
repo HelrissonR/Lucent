@@ -71,6 +71,8 @@ export const pt: Dictionary = {
   "storage.low": "Pouco espaço em disco",
   "widget.board.name": "Contêineres",
   "widget.board.desc": "Organize arquivos e pastas sem mover os originais",
+  "widget.control-center.name": "Central de Controle",
+  "widget.control-center.desc": "Wi-Fi · Bluetooth · Volume · Rede · Bateria · Monitor do sistema",
   "widget.news.name": "Notícias",
   "widget.news.desc": "Notícias manuais de tecnologia, concursos, IA, carros, motos e streaming",
   "widget.ip-camera.name": "Captura de câmera IP",

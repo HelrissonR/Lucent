@@ -885,19 +885,28 @@ pub async fn delete_local_event(app: AppHandle, uid: String) -> Result<(), Strin
 /// Widgets introduced after a layout was first saved, added once (removing them afterwards sticks).
 /// (kv flag, widget, span, insert before the first of these widgets present, else at the end)
 const LAYOUT_MIGRATIONS: &[(&str, &str, &str, &[&str])] = &[
-    ("layout_migration_volume", "volume", "1x1", &["clock"]),
     ("layout_migration_hidden_tray", "hidden-tray", "auto", &["clock"]),
 ];
 
-/// Widgets removed once from existing layouts (re-adding them from the picker sticks).
-/// Wi-Fi / Bluetooth / Focus now live in the Windows-button system menu.
-const LAYOUT_REMOVALS: &[(&str, &str)] = &[("layout_remove_quick_toggles", "quick-toggles")];
+// Consolidate only standalone tiles. Keep custom collections and their members intact.
+const CONTROL_MIGRATION: &str = "layout_control_center_v1";
 
-/// Remove every instance of `widget_id`; true when the layout changed.
-pub fn remove_widget(layout: &mut Vec<Value>, widget_id: &str) -> bool {
-    let before = layout.len();
-    layout.retain(|i| i.get("widgetId").and_then(|w| w.as_str()) != Some(widget_id));
-    layout.len() != before
+fn consolidate_controls(items: &mut Vec<Value>) -> bool {
+    if items.iter().any(|item| item["widgetId"] == "control-center") {
+        return false;
+    }
+    let standalone = |item: &Value| {
+        item["groupId"].as_str().unwrap_or_default().is_empty()
+            && matches!(item["widgetId"].as_str(),
+                Some("network" | "volume" | "battery" | "quick-toggles" | "cpu" | "ram" | "gpu"))
+    };
+    let Some(first) = items.iter().position(standalone) else { return false };
+    let mut center = items[first].clone();
+    center["widgetId"] = serde_json::json!("control-center");
+    center["span"] = serde_json::json!("1x1");
+    items.retain(|item| !standalone(item));
+    items.insert(first, center);
+    true
 }
 
 /// Widgets repositioned once (kv flag, widget, put just before this widget).
@@ -951,11 +960,9 @@ pub fn get_layout(state: State<'_, AppState>) -> Option<Value> {
     let mut layout: Value = state.db.kv_get("layout").and_then(|json| serde_json::from_str(&json).ok())?;
     if let Some(items) = layout.as_array_mut() {
         let mut changed = drop_retired(items);
-        for (flag, widget) in LAYOUT_REMOVALS {
-            if state.db.kv_get(flag).is_none() {
-                changed |= remove_widget(items, widget);
-                let _ = state.db.kv_set(flag, "1");
-            }
+        let migrate = state.db.kv_get(CONTROL_MIGRATION).is_none();
+        if migrate {
+            changed |= consolidate_controls(items);
         }
         for (flag, widget, span, anchors) in LAYOUT_MIGRATIONS {
             if state.db.kv_get(flag).is_none() {
@@ -971,8 +978,13 @@ pub fn get_layout(state: State<'_, AppState>) -> Option<Value> {
         }
         if changed {
             if let Ok(json) = serde_json::to_string(&layout) {
-                let _ = state.db.kv_set("layout", &json);
+                if state.db.kv_set("layout", &json).is_err() {
+                    return Some(layout);
+                }
             }
+        }
+        if migrate {
+            let _ = state.db.kv_set(CONTROL_MIGRATION, "1");
         }
     }
     Some(layout)
@@ -1035,6 +1047,25 @@ pub fn clear_done_todos(state: State<'_, AppState>, list: String) -> Result<Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn control_center_keeps_groups_order_and_later_additions() {
+        let mut items = vec![
+            serde_json::json!({"widgetId": "apps"}),
+            serde_json::json!({"widgetId": "network", "instanceId": "net", "span": "3x1"}),
+            serde_json::json!({"widgetId": "clock"}),
+            serde_json::json!({"widgetId": "volume"}),
+            serde_json::json!({"widgetId": "quick-toggles", "groupId": "custom"}),
+        ];
+        assert!(consolidate_controls(&mut items));
+        assert_eq!(items.len(), 4);
+        assert_eq!(items[1], serde_json::json!({"widgetId":"control-center","instanceId":"net","span":"1x1"}));
+        assert_eq!(items[2]["widgetId"], "clock");
+        assert_eq!(items[3]["groupId"], "custom");
+        items.push(serde_json::json!({"widgetId": "volume"}));
+        assert!(!consolidate_controls(&mut items));
+        assert_eq!(items.len(), 5);
+    }
 
     #[test]
     fn volume_widget_is_added_once_before_the_clock() {

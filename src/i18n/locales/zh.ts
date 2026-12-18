@@ -76,6 +76,8 @@ export const zh: Dictionary = {
   "storage.low": "Low disk space",
   "widget.board.name": "Desktop containers",
   "widget.board.desc": "Group files and folders without moving them",
+  "widget.control-center.name": "控制中心",
+  "widget.control-center.desc": "Wi-Fi · 蓝牙 · 音量 · 网络 · 电池 · 系统监视器",
   "widget.news.name": "News",
   "widget.news.desc": "Manual news: technology, exams, AI, cars, motorcycles and streaming",
   "widget.ip-camera.name": "IP camera snapshot",

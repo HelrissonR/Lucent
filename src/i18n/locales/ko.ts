@@ -76,6 +76,8 @@ export const ko: Dictionary = {
   "storage.low": "Low disk space",
   "widget.board.name": "Desktop containers",
   "widget.board.desc": "Group files and folders without moving them",
+  "widget.control-center.name": "제어 센터",
+  "widget.control-center.desc": "Wi-Fi · Bluetooth · 볼륨 · 네트워크 · 배터리 · 시스템 모니터",
   "widget.news.name": "News",
   "widget.news.desc": "Manual news: technology, exams, AI, cars, motorcycles and streaming",
   "widget.ip-camera.name": "IP camera snapshot",
