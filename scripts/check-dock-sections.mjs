@@ -12,6 +12,7 @@ const slots=[];
 const react={Fragment:'fragment',useState(initial){const i=cursor++;if(!(i in slots))slots[i]=i===0?apps:typeof initial==='function'?initial():initial;return[slots[i],v=>slots[i]=typeof v==='function'?v(slots[i]):v];},useRef(initial){const i=cursor++;return slots[i]??={current:initial};},useEffect(){},useCallback(fn){return fn;}};
 const jsx=(type,props)=>({type,props});
 const mocks={react,'react/jsx-runtime':{jsx,jsxs:jsx,Fragment:'fragment'},'../lib/dockApps':dockApps,'../lib/organization':organization,'../lib/hooks':{useSettings:()=>settings,usePreview:()=>false,patchSettings:async fn=>settings=fn(settings)},'../engine/DataHub':{useHub:fn=>fn({position:'bottom',fullscreen:false}),getHub:()=>({position:'bottom'})},'../i18n':{useI18n:()=>({t:key=>key})},'../lib/hitRegions':{pushDragCapture:()=>()=>{}},'../lib/rtl':{isRtl:()=>false}};
+mocks['react-dom']={createPortal(section,host){mount(section,host);return null;}};
 const exports={};
 let source=readFileSync(new URL('../src/widgets/PinnedRunningApps.tsx',import.meta.url),'utf8');
 if(process.env.CHECK_OLD_SECTION_SELECTOR)source=source.replace(':scope > [data-app-section] > [data-app-id]',':scope > [data-app-id]');
@@ -38,3 +39,17 @@ assert.equal(buttons[1].el.parentElement.dataset.appSection,'running');
 apps[0].windows=[];render();
 assert.equal(buttons[1].el.parentElement.dataset.appSection,'pinned');
 console.log('dock section DOM and nested app drag checks passed (local DOM, not browser UI)');
+
+function splitDock() {
+  cursor=0; buttons=[]; document.body.innerHTML='';
+  const runningHost=document.createElement('aside');
+  mount(exports.PinnedRunningApps({runningHost}),document.body);
+  const ids=root=>Array.from(root.querySelectorAll('[data-app-id]'),el=>el.dataset.appId);
+  return [ids(document.body),ids(runningHost)];
+}
+assert.deepEqual(splitDock(),[['b','a'],['c']]);
+apps[0].windows=[{},{}];
+assert.deepEqual(splitDock(),[['b','a'],['a','c']],'opening a pin keeps its slot and groups windows');
+apps[0].windows=[]; apps.pop();
+assert.deepEqual(splitDock(),[['b','a'],[]],'no rail contents after last window closes');
+assert.ok(!source.includes('<Pin size='),'no pin badge');

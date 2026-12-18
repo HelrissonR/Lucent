@@ -164,6 +164,9 @@ export function DockContainer() {
   const [menu, setMenu] = useState<{ x: number; y: number; instanceId: string | null } | null>(null);
   const [glassActive, setGlassActive] = useState(false);
 
+  const [runningHost, setRunningHost] = useState<HTMLDivElement | null>(null);
+  const runningRef = useRef<HTMLDivElement>(null);
+  const attachRunning = useCallback((node: HTMLDivElement | null) => { runningRef.current = node; setRunningHost(node); }, []);
   const pillRef = useRef<HTMLDivElement | null>(null);
 
   // Alt+Space on a dock with no Search widget shown: the search opens as a palette over the bar.
@@ -255,6 +258,7 @@ export function DockContainer() {
   const scrollTarget = useRef<number | null>(null);
   const scrollAnim = useRef(0);
 
+  useHitRegion(runningRef, !fullscreen);
   useHitRegion(pillRef, !fullscreen);
   useHitRegion(headroomRef, !fullscreen && magnifying);
 
@@ -361,6 +365,7 @@ export function DockContainer() {
     };
     const ro = new ResizeObserver(() => report());
     ro.observe(pill);
+    if (runningRef.current) ro.observe(runningRef.current);
     report();
     pill.addEventListener("transitionend", settled);
     const off = subscribe("dock:layout", () => window.setTimeout(() => report(), 50));
@@ -744,8 +749,9 @@ export function DockContainer() {
     <div
       className="pointer-events-none flex h-full w-full justify-center"
       style={{
-        alignItems: vertical ? "center" : position === "bottom" ? "flex-end" : "flex-start",
-        justifyContent: vertical ? (position === "left" ? "flex-start" : "flex-end") : undefined,
+        flexDirection: vertical ? "column" : "row",
+        alignItems: vertical ? (position === "left" ? "flex-start" : "flex-end") : position === "bottom" ? "flex-end" : "flex-start",
+        gap: 12,
         paddingBottom: position === "bottom" ? edgeGap : 0,
         paddingTop: position === "top" ? edgeGap : 0,
         paddingLeft: position === "left" ? edgeGap : 0,
@@ -760,7 +766,7 @@ export function DockContainer() {
         data-outline={settings?.barOutline === false ? "off" : undefined}
         data-ambient={ambient.length > 0 ? "on" : "off"}
         data-glass={glass && glassActive ? (solid ? "solid" : "live") : undefined}
-        style={pillStyle}
+        style={{ ...pillStyle, minWidth: 0, minHeight: 0 }}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -825,7 +831,7 @@ export function DockContainer() {
                 style={itemStyle(index, item.instanceId)}
               >
                 <WidgetBoundary span={span}>
-                  <Component instance={item} span={span} onWidgetContextMenu={(instanceId, x, y) => setMenu({ instanceId, x, y })} availableGroupIds={(layout ?? []).filter((entry) => entry.widgetId === "collection" && entry.collectionId).map((entry) => entry.collectionId!)} />
+                  <Component instance={item} runningHost={item.widgetId === "apps" ? runningHost : undefined} span={span} onWidgetContextMenu={(instanceId, x, y) => setMenu({ instanceId, x, y })} availableGroupIds={(layout ?? []).filter((entry) => entry.widgetId === "collection" && entry.collectionId).map((entry) => entry.collectionId!)} />
                 </WidgetBoundary>
               </div>
             );
@@ -853,6 +859,20 @@ export function DockContainer() {
           </div>
         )}
       </div>
+      <div ref={attachRunning} className="lb-pill lb-running-dock lb-noscroll pointer-events-auto relative flex items-center"
+        data-orient={vertical ? "vertical" : undefined}
+        style={{
+          ...pillStyle, background: undefined, borderColor: undefined, backdropFilter: undefined,
+          justifyContent: "flex-start", flexDirection: vertical ? "column" : "row",
+          width: vertical ? "var(--lb-height)" : "max-content",
+          height: vertical ? "max-content" : "var(--lb-height)",
+          maxWidth: vertical ? "100%" : "44%", maxHeight: vertical ? "44%" : "100%",
+        }}
+        onWheel={e => {
+          if (!vertical && !e.defaultPrevented && Math.abs(e.deltaY) > Math.abs(e.deltaX))
+            e.currentTarget.scrollLeft += e.deltaY;
+        }}
+      />
       <OrganizationPanel anchor={pillRef} open={organize} onClose={() => setOrganize(false)} layout={layout ?? []} persist={persist} />
       {searchPalette && (
         <SearchWidget instance={SEARCH_PALETTE} span="1x1" palette={{ anchor: pillRef, onClose: () => setSearchPalette(false) }} />

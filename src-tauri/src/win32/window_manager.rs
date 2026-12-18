@@ -364,6 +364,7 @@ pub fn modal_spec(label: &str, lang: Lang) -> Option<(f64, f64, &'static str)> {
         "mini-player" => Some((330.0, 60.0, "Lucent Music")),
         name if crate::board::panel_id(name).is_some() => Some((350.0, 310.0, "Lucent • Containers")),
         "board" => Some((540.0, 460.0, "Lucent • Containers")),
+        "controls" => Some((400.0, 800.0, "Lucent • Controls")),
         "news" => Some((400.0, 800.0, "Lucent News")),
         _ => None,
     }
@@ -398,6 +399,10 @@ pub fn news_geometry(work: MonitorRect, scale: f64, expanded: bool, left: bool) 
 
 pub fn position_news(app: &AppHandle, window: &WebviewWindow, expanded: bool, follow_cursor: bool) -> Result<(), String> {
     if window.label() != "news" { return Err("only the News panel can be resized".into()); }
+    position_sidebar(app, window, expanded, follow_cursor)
+}
+
+fn position_sidebar(app: &AppHandle, window: &WebviewWindow, expanded: bool, follow_cursor: bool) -> Result<(), String> {
     let cursor_monitor = if follow_cursor { app.cursor_position().ok().and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten()) } else { None };
     let monitor = cursor_monitor.or_else(|| window.current_monitor().ok().flatten()).or_else(|| pick_monitor(app, None)).ok_or("no monitor available")?;
     let work = monitor.work_area();
@@ -430,9 +435,9 @@ fn center_and_show(app: &AppHandle, window: &WebviewWindow) {
         let _ = window.show();
         return;
     }
-    if window.label() == "news" {
-        let expanded = window.inner_size().ok().zip(window.scale_factor().ok()).is_some_and(|(size, scale)| size.width as f64 / scale > 600.0);
-        let _ = position_news(app, window, expanded, true);
+    if matches!(window.label(), "news" | "controls") {
+        let expanded = window.label() == "news" && window.inner_size().ok().zip(window.scale_factor().ok()).is_some_and(|(size, scale)| size.width as f64 / scale > 600.0);
+        let _ = position_sidebar(app, window, expanded, true);
         let _ = window.show(); let _ = window.unminimize(); let _ = window.set_focus();
         return;
     }

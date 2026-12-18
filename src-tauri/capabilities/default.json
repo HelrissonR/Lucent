@@ -12,6 +12,7 @@
     "mini-player",
     "board",
     "board-*",
+    "controls",
     "news"
   ],
   "permissions": [

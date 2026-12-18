@@ -118,22 +118,34 @@ export function useRadios() {
 export function ControlCenterWidget(props: WidgetProps) {
   const { t } = useI18n();
   const preview = usePreview();
-  const anchor = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
   const title = t("widget.control-center.name");
-  return <>
-    <WidgetCard span={props.span} cardRef={anchor} title={title}
-      onClick={() => !preview && !props.preview && setOpen(value => !value)}>
-      <SlidersHorizontal size={18} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
-      {props.span !== "1x1" && <span className="truncate font-semibold">{title}</span>}
-    </WidgetCard>
-    <Popover anchor={anchor} open={open} onClose={() => setOpen(false)} width={400} testId="control-center">
-      <ControlPanel {...props} close={() => setOpen(false)} />
-    </Popover>
-  </>;
+  return <WidgetCard span={props.span} title={failed ? t("news.panelFailed") : title}
+    onClick={() => !preview && !props.preview && void ipc.openWindow("controls").catch(() => setFailed(true))}>
+    <SlidersHorizontal size={18} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
+    {props.span !== "1x1" && <span className="truncate font-semibold">{title}</span>}
+  </WidgetCard>;
 }
 
-function ControlPanel({ close, ...props }: WidgetProps & { close: () => void }) {
+const close = () => void ipc.closeWindow("controls");
+
+export function ControlSidebar() {
+  const settings = useSettings();
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
+  useEffect(() => {
+    if (settings?.disabledModules?.includes("control-center")) close();
+  }, [settings?.disabledModules]);
+  return <main className="lb-news-surface lb-thin-scroll h-screen w-screen overflow-y-auto p-4"
+    style={{ color: "var(--lb-text)" }} data-testid="control-center">
+    <ControlPanel />
+  </main>;
+}
+
+function ControlPanel() {
   const { t } = useI18n();
   const history = useTelemetry();
   const { last, state, busy, toggle } = useRadios();
@@ -196,7 +208,7 @@ function ControlPanel({ close, ...props }: WidgetProps & { close: () => void }) 
         {last && <span className="lb-muted text-xs tabular-nums">CPU {formatPercent(last.cpuPercent)} · RAM {formatPercent(last.ramPercent)}</span>}
         <ChevronRight size={14} />
       </button>}
-      {enabled("volume") && <VolumeWidget {...props} inline />}
+      {enabled("volume") && <VolumeWidget span="1x1" instance={{ instanceId: "controls-volume", widgetId: "volume", span: "1x1" }} inline />}
     </>}
   </div>;
 }

@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 // Pinned taskbar shortcuts + live top-level windows, with running / focused indicator dots.
 // Click: launch (not running) · focus / minimize (one window) · window list (several windows).
 // Middle-click: open the app if it is not running, close its windows (WM_CLOSE, never a kill) if it is.
@@ -212,6 +213,8 @@ function AppButton(props: {
   const inPreview = usePreview();
   const onWheel = async (e: React.WheelEvent) => {
     if (inPreview || !running || e.deltaY === 0) return;
+    const rail = e.currentTarget.closest(".lb-running-dock");
+    if (rail && (rail.scrollWidth > rail.clientWidth + 1 || rail.scrollHeight > rail.clientHeight + 1)) return;
     e.stopPropagation();
     const now = performance.now();
     if (now - lastWheel.current < 25) return; // one step per notch, not per trackpad sample
@@ -342,6 +345,7 @@ function AppButton(props: {
         data-app-id={app.id}
         data-pinned={pinned}
         data-running={running}
+        data-active={app.isActive}
         aria-label={`${app.name} · ${t(pinned ? "organization.pinned" : "organization.running")}${pinned && running ? ` · ${t("organization.running")}` : ""}`}
         className="lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px]"
         style={{ width: "calc(var(--lb-icon) + 12px)", ...dragStyle }}
@@ -398,7 +402,6 @@ function AppButton(props: {
             <AppWindowIcon style={{ width: "var(--lb-icon)", height: "var(--lb-icon)" }} className={`lb-muted ${imgClass}`} />
           )}
         </span>
-        {pinned && !running && <Pin size={8} className="pointer-events-none absolute end-0.5 top-0.5 lb-muted" aria-hidden="true" />}
         <span
           className="absolute bottom-[2px] left-1/2 h-[3px] -translate-x-1/2 rounded-full"
           style={{
@@ -441,7 +444,7 @@ function AppButton(props: {
   );
 }
 
-export function PinnedRunningApps({ preview: previewProp, groupId, availableGroupIds }: WidgetProps & { groupId?: string }) {
+export function PinnedRunningApps({ preview: previewProp, groupId, availableGroupIds, runningHost }: WidgetProps & { groupId?: string }) {
   const preview = usePreview() || Boolean(previewProp);
   const edgeVertical = useHub((s) => s.position === "left" || s.position === "right");
   const vertical = !groupId && edgeVertical;
@@ -497,19 +500,23 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
   const groups = settings?.disabledModules?.includes("collection") ? [] : groupsOf(settings?.dockGroups).filter((g) => groupId || availableGroupIds === undefined || availableGroupIds.includes(g.id));
   const ordered = sectionApps(apps, settings?.appOrder ?? []);
   const scoped = ordered.filter((a) => groupForApp(a.id, groups, settings?.appGroups) === (groupId ?? null));
+  // Both surfaces share one poll. Opening a favorite keeps its place in the launcher.
+  const split = !!runningHost && !preview && !groupId;
+  const canonical = orderApps(apps, settings?.appOrder ?? []);
   const shown = preview || groupId ? scoped : orderApps(scoped, [], settings?.appsMax ?? 0);
-  const firstRunning = shown.findIndex((a) => a.windows.length > 0);
-  const hasSections = firstRunning > 0;
+  const pins = split
+    ? orderApps(canonical.filter(a => a.pinnedPath !== null && scoped.includes(a)), [], settings?.appsMax ?? 0)
+    : shown.filter(a => !a.windows.length);
+  const running = (split ? canonical : shown).filter(a => a.windows.length > 0);
 
   // Drag one icon sideways to a new slot. Slots are walked by screen `left` (the strip is mirrored in RTL).
   const stripRef = useRef<HTMLDivElement | null>(null);
-  const [drag, setDrag] = useState<{ id: string; from: number; to: number; dx: number; rects: DOMRect[] } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; from: number; to: number; section: string; ids: string[]; dx: number; rects: DOMRect[] } | null>(null);
   const dragRef = useRef(drag);
   dragRef.current = drag;
   const press = useRef<{ x: number; y: number; id: string; started: boolean; release: (() => void) | null } | null>(null);
   const swallowClick = useRef(false);
   const upRef = useRef<() => void>(() => undefined);
-  const shownIds = shown.map((a) => a.id);
   const handlers: DragHandlers = {
     onPointerDown: (e, id) => {
       if (preview || vertical || e.button !== 0) return;
@@ -529,16 +536,20 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
       const dx = e.clientX - p.x;
       if (!p.started) {
         if (Math.abs(dx) <= 6 || Math.abs(dx) <= Math.abs(e.clientY - p.y) * 1.2) return;
-        const from = shownIds.indexOf(p.id);
-        const buttons = [...(stripRef.current?.querySelectorAll<HTMLElement>(":scope > [data-app-section] > [data-app-id]") ?? [])];
-        if (from < 0 || buttons.length !== shownIds.length) return void (press.current = null);
+        const group = e.currentTarget.parentElement;
+        if (!group) return;
+        const section = group.dataset.appSection ?? "";
+        const buttons = [...group.querySelectorAll<HTMLElement>(":scope > [data-app-id]")];
+        const ids = buttons.map(button => button.dataset.appId!);
+        const from = ids.indexOf(p.id);
+        if (from < 0) return void (press.current = null);
         // The dock's own drag (pointer capture on the pill) must not see this one.
         e.stopPropagation();
         p.started = true;
         p.release = pushDragCapture(() => upRef.current());
         e.currentTarget.setPointerCapture(e.pointerId);
         dismissPreview();
-        setDrag({ id: p.id, from, to: from, dx, rects: buttons.map((b) => b.getBoundingClientRect()) });
+        setDrag({ id: p.id, section, ids, from, to: from, dx, rects: buttons.map((b) => b.getBoundingClientRect()) });
         return;
       }
       e.stopPropagation();
@@ -547,10 +558,7 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
         const center = d.rects[d.from].left + d.rects[d.from].width / 2 + dx;
         const rtl = isRtl();
         const to = d.rects.reduce((n, r, i) => n + (i !== d.from && (rtl ? r.left + r.width / 2 > center : r.left + r.width / 2 < center) ? 1 : 0), 0);
-        const pinSection = shown[d.from].windows.length === 0;
-        const sectionIndices = shown.flatMap((a, i) => (a.windows.length === 0) === pinSection ? [i] : []);
-        const bounded = Math.max(sectionIndices[0], Math.min(sectionIndices[sectionIndices.length - 1], to));
-        return { ...d, dx, to: bounded };
+        return { ...d, dx, to };
       });
     },
     onPointerUp: () => {
@@ -563,11 +571,7 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
       const d = dragRef.current;
       setDrag(null);
       if (!d || d.from === d.to) return;
-      // Reorder only this section in the canonical order so opening a pin doesn't move its saved slot.
-      const closed = shown[d.from]?.windows.length === 0;
-      const ids = shown.filter(a => (a.windows.length === 0) === closed).map(a => a.id);
-      const appOrder = reorderVisible(orderApps(apps, settings?.appOrder ?? []).map(a => a.id), ids,
-        ids.indexOf(shownIds[d.from]), ids.indexOf(shownIds[d.to]));
+      const appOrder = reorderVisible(canonical.map(a => a.id), d.ids, d.from, d.to);
       void patchSettings((x) => ({ ...x, appOrder })).catch((err) => setError(errorMessage(err)));
     },
     consumeClick: () => {
@@ -611,11 +615,12 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
       timer = window.setTimeout(() => setRelaid((n) => n + 1), 300);
     });
     observer.observe(pill);
+    if (runningHost) observer.observe(runningHost);
     return () => {
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [preview]);
+  }, [preview, runningHost]);
   useEffect(() => {
     if (preview || groupId || isExtraDock || slidAway) return;
     let alive = true;
@@ -628,7 +633,7 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
             ? []
             : apps.flatMap((a) => {
                 const category = groupForApp(a.id, groupsOf(getHub().settings?.dockGroups), getHub().settings?.appGroups);
-                const el = document.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`) ?? (category ? document.querySelector(`[data-collection="${CSS.escape(category)}"] [data-mag-icon]`) : null);
+                const el = runningHost?.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`) ?? document.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`) ?? (category ? document.querySelector(`[data-collection="${CSS.escape(category)}"] [data-mag-icon]`) : null);
                 if (!el) return [];
                 const rect = toScreen(el.getBoundingClientRect(), origin);
                 return a.windows.map((w): [number, ScreenRect] => [w.hwnd, rect]);
@@ -644,18 +649,18 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [apps, preview, groupId, genie, slidAway, edge, relaid, settings?.appGroups, settings?.dockGroups]);
+  }, [apps, runningHost, preview, groupId, genie, slidAway, edge, relaid, settings?.appGroups, settings?.dockGroups]);
 
   // Files dragged from Explorer: Tauri's native drop handler gives real paths (HTML5 drop does not).
   const [dropId, setDropId] = useState<string | null>(null);
   const [drops, setDrops] = useState<Record<string, number>>({});
   const appsRef = useRef(apps);
-  appsRef.current = scoped;
+  appsRef.current = split ? apps : scoped;
   useEffect(() => {
     if (preview) return;
     const hit = (p: { x: number; y: number }) => {
       const el = document.elementFromPoint(p.x / devicePixelRatio, p.y / devicePixelRatio)?.closest<HTMLElement>("[data-app-id]");
-      return el && stripRef.current?.contains(el) ? el.dataset.appId ?? null : null;
+      return el && (stripRef.current?.contains(el) || runningHost?.contains(el)) ? el.dataset.appId ?? null : null;
     };
     const onStrip = (p: { x: number; y: number }) => {
       const target = document.elementFromPoint(p.x / devicePixelRatio, p.y / devicePixelRatio);
@@ -684,7 +689,7 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
       ipc.openFilesWith(target, payload.paths).catch((e) => setError(errorMessage(e)));
     });
     return () => void off.then((f) => f());
-  }, [preview, reload]);
+  }, [preview, reload, runningHost]);
   // A file held over a running app's icon brings its window forward, like the Windows taskbar (#26): the file
   // can then be dropped into the app itself.
   useEffect(() => {
@@ -731,22 +736,26 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
       <div ref={stripRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
         {(["pinned", "running"] as const).map((kind) => {
-          const entries = shown.filter((app) => (app.windows.length === 0) === (kind === "pinned"));
+          const entries = kind === "pinned" ? pins : running;
           if (!entries.length) return null;
           const label = t(kind === "pinned" ? "organization.pinnedSection" : "organization.runningSection");
-          return <Fragment key={kind}>
-            {hasSections && kind === "running" && <span role="separator" aria-orientation={vertical ? "horizontal" : "vertical"} aria-label={t("organization.pinsRunningDivider")} className={`lb-app-section-divider ${vertical ? "is-vertical" : ""}`} />}
+          const section = (
             <div role="group" aria-label={label} data-app-section={kind} className={`lb-app-section is-${kind} ${vertical ? "is-vertical" : ""}`}>
-              {entries.map((app) => <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(shown.indexOf(app), app.id)} />)}
+              {entries.map((app) => <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={drag?.section === kind ? dragStyle(entries.indexOf(app), app.id) : undefined} />)}
             </div>
+          );
+          if (runningHost && split && kind === "running") return createPortal(section, runningHost, kind);
+          return <Fragment key={kind}>
+            {!split && pins.length > 0 && kind === "running" && <span role="separator" aria-orientation={vertical ? "horizontal" : "vertical"} aria-label={t("organization.pinsRunningDivider")} className={`lb-app-section-divider ${vertical ? "is-vertical" : ""}`} />}
+            {section}
           </Fragment>;
         })}
-        {shown.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
+        {!split && shown.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>
       {hover && hovered && (
         <WindowPreviewCard app={hovered} anchor={hover.rect} onPointerEnter={keepPreview} onPointerLeave={scheduleClose} onDone={dismissPreview} />
       )}
-      {!groupId && <div className="lb-apps-sep mx-[calc(var(--lb-gap)+2px)] h-[55%] w-px shrink-0" style={{ background: "var(--lb-track)" }} aria-hidden />}
+      {!groupId && (!split || pins.length > 0) && <div className="lb-apps-sep mx-[calc(var(--lb-gap)+2px)] h-[55%] w-px shrink-0" style={{ background: "var(--lb-track)" }} aria-hidden />}
     </div>
   );
 }

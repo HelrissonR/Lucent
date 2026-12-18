@@ -278,6 +278,7 @@ export interface WidgetProps {
   span: Span;
   preview?: boolean;
   availableGroupIds?: string[];
+  runningHost?: HTMLElement | null;
   inCollection?: boolean;
   onWidgetContextMenu?: (instanceId: string, x: number, y: number) => void;
 }
