@@ -1,3 +1,4 @@
+import { closestSlot, type folderGrid } from "../lib/folderGrid";
 import { createPortal } from "react-dom";
 // Pinned taskbar shortcuts + live top-level windows, with running / focused indicator dots.
 // Click: launch (not running) · focus / minimize (one window) · window list (several windows).
@@ -444,7 +445,7 @@ function AppButton(props: {
   );
 }
 
-export function PinnedRunningApps({ preview: previewProp, groupId, availableGroupIds, runningHost, hideOpenPins }: WidgetProps & { groupId?: string }) {
+export function PinnedRunningApps({ preview: previewProp, groupId, availableGroupIds, runningHost, hideOpenPins, grid }: WidgetProps & { groupId?: string; grid?: ReturnType<typeof folderGrid> }) {
   const preview = usePreview() || Boolean(previewProp);
   const edgeVertical = useHub((s) => s.position === "left" || s.position === "right");
   const vertical = !groupId && edgeVertical;
@@ -504,14 +505,17 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
   const split = !!runningHost && !preview && !groupId;
   const canonical = orderApps(apps, settings?.appOrder ?? []);
   const shown = preview || groupId ? scoped : orderApps(scoped, [], settings?.appsMax ?? 0);
-  const pins = split
+  const [page, setPage] = useState(0);
+  const pages = grid ? Math.max(1, Math.ceil(scoped.length / grid.capacity)) : 1;
+  const current = Math.min(page, pages-1);
+  const pins = grid ? orderApps(scoped, settings?.appOrder ?? []).slice(current*grid.capacity,(current+1)*grid.capacity) : split
     ? orderApps(canonical.filter(a => a.pinnedPath !== null && (!hideOpenPins || !a.windows.length) && scoped.includes(a)), [], settings?.appsMax ?? 0)
     : shown.filter(a => !a.windows.length);
-  const running = (split ? canonical : shown).filter(a => a.windows.length > 0);
+  const running = grid ? [] : (split ? canonical : shown).filter(a => a.windows.length > 0);
 
   // Drag one icon sideways to a new slot. Slots are walked by screen `left` (the strip is mirrored in RTL).
   const stripRef = useRef<HTMLDivElement | null>(null);
-  const [drag, setDrag] = useState<{ id: string; from: number; to: number; section: string; ids: string[]; dx: number; rects: DOMRect[] } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; from: number; to: number; section: string; ids: string[]; dx: number; dy: number; rects: DOMRect[] } | null>(null);
   const dragRef = useRef(drag);
   dragRef.current = drag;
   const press = useRef<{ x: number; y: number; id: string; started: boolean; release: (() => void) | null } | null>(null);
@@ -534,8 +538,9 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
         return;
       }
       const dx = e.clientX - p.x;
+      const dy = e.clientY - p.y;
       if (!p.started) {
-        if (Math.abs(dx) <= 6 || Math.abs(dx) <= Math.abs(e.clientY - p.y) * 1.2) return;
+        if (grid ? Math.hypot(dx,dy) <= 6 : Math.abs(dx) <= 6 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
         const group = e.currentTarget.parentElement;
         if (!group) return;
         const section = group.dataset.appSection ?? "";
@@ -549,13 +554,14 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
         p.release = pushDragCapture(() => upRef.current());
         e.currentTarget.setPointerCapture(e.pointerId);
         dismissPreview();
-        setDrag({ id: p.id, section, ids, from, to: from, dx, rects: buttons.map((b) => b.getBoundingClientRect()) });
+        setDrag({ id: p.id, section, ids, from, to: from, dx, dy, rects: buttons.map((b) => b.getBoundingClientRect()) });
         return;
       }
       e.stopPropagation();
       setDrag((d) => {
         if (!d) return d;
         const center = d.rects[d.from].left + d.rects[d.from].width / 2 + dx;
+        if (grid) return { ...d, dx, dy, to: closestSlot(d.rects, center, d.rects[d.from].top + d.rects[d.from].height/2 + dy) };
         const rtl = isRtl();
         const to = d.rects.reduce((n, r, i) => n + (i !== d.from && (rtl ? r.left + r.width / 2 > center : r.left + r.width / 2 < center) ? 1 : 0), 0);
         return { ...d, dx, to };
@@ -583,7 +589,13 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
   upRef.current = handlers.onPointerUp;
   const dragStyle = (index: number, id: string): React.CSSProperties | undefined => {
     if (!drag) return undefined;
-    if (id === drag.id) return { translate: `${drag.dx}px 0`, zIndex: 10, transition: "none" };
+    if (id === drag.id) return { translate: `${drag.dx}px ${grid ? drag.dy : 0}px`, zIndex: 10, transition: "none" };
+    if (grid) {
+      const target = index > drag.from && index <= drag.to ? index-1 : index < drag.from && index >= drag.to ? index+1 : index;
+      const r = drag.rects[index], dest = drag.rects[target];
+      if (!r || !dest) return;
+      return {translate: `${dest.left-r.left}px ${dest.top-r.top}px`, transition:"translate 160ms ease"};
+    }
     const shift = (drag.rects[drag.from].width + 2) * (isRtl() ? -1 : 1);
     let offset = 0;
     if (drag.from < drag.to && index > drag.from && index <= drag.to) offset = -shift;
@@ -733,14 +745,14 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
   }, [preview, reloadKey, slidAway, settings?.ecoMode]);
 
   return (
-    <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
+    <div style={grid ? {flexDirection:"column", ["--lb-icon" as string]: Math.min(grid.cell-10,36)+"px"} : undefined} className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
       <div ref={stripRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
         {(["pinned", "running"] as const).map((kind) => {
           const entries = kind === "pinned" ? pins : running;
           if (!entries.length) return null;
           const label = t(kind === "pinned" ? "organization.pinnedSection" : "organization.runningSection");
           const section = (
-            <div role="group" aria-label={label} data-app-section={kind} className={`lb-app-section is-${kind} ${vertical ? "is-vertical" : ""}`}>
+            <div role="group" aria-label={label} data-app-section={kind} style={grid ? {display:"grid",gridTemplateColumns:`repeat(${grid.cols},${grid.cell}px)`,gridAutoRows:grid.cell,gap:0,padding:0,border:0,background:"transparent"} : undefined} className={`lb-app-section is-${kind} ${vertical ? "is-vertical" : ""}`}>
               {entries.map((app) => <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={drag?.section === kind ? dragStyle(entries.indexOf(app), app.id) : undefined} />)}
             </div>
           );
@@ -752,6 +764,11 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
         })}
         {!split && shown.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>
+      {grid && pages>1 && <div className="flex h-8 items-center gap-3">
+        <button className="lb-icon-btn h-7 w-7" aria-label={t("common.previous")} disabled={!current} onClick={()=>setPage(current-1)}>‹</button>
+        <span>{current+1} / {pages}</span>
+        <button className="lb-icon-btn h-7 w-7" aria-label={t("common.next")} disabled={current+1===pages} onClick={()=>setPage(current+1)}>›</button>
+      </div>}
       {hover && hovered && (
         <WindowPreviewCard app={hovered} anchor={hover.rect} onPointerEnter={keepPreview} onPointerLeave={scheduleClose} onDone={dismissPreview} />
       )}

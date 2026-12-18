@@ -345,6 +345,7 @@ export function VolumeWidget({ span, preview: previewProp, inline = false }: Wid
             >
               <VolumeGlyph level={level} size={17} />
             </button>
+            {inline && <span className="w-12 truncate">{t("volume.title")}</span>}
             <VolumeSlider
               testId="volume-slider"
               // A drag while muted moves the knob at once (the backend un-mutes on a level above 0, #31).

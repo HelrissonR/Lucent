@@ -27,10 +27,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { NewsPanelContent } from "./NewsWidget";
+import { SidebarWidgets, SidebarPlayer } from "./SidebarCards";
 import { BrightnessWidget } from "./BrightnessWidget";
 import { HiddenTrayButton } from "./HiddenTrayButton";
-import { Alerts, ControlTools } from "./ControlTools";
-import { useControlPrefs, type Section } from "../lib/controlPrefs";
+import { Alerts, ControlTools, sampleAccent } from "./ControlTools";
+import { savePrefs, useControlPrefs, type Section } from "../lib/controlPrefs";
 import { VolumeWidget } from "./VolumeWidget";
 import { BluetoothView, WifiView } from "../components/SystemMenu";
 import { Popover, ProgressBar, Sparkline, StableValue, WidgetCard, usageColor } from "../components/ui";
@@ -136,19 +138,56 @@ const close = () => void ipc.closeWindow("controls");
 export function ControlSidebar() {
   const prefs = useControlPrefs();
   const settings = useSettings();
+  const { t, lang } = useI18n();
+  const [tab, setTab] = useState<"controls" | "news" | "widgets" | "tools">("controls");
+  const [visited, setVisited] = useState(false);
+  const news = !settings?.disabledModules.includes("news");
+  const active = tab === "news" && !news ? "controls" : tab;
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    if (!prefs.wallpaper) return;
+    let alive = true;
+    void sampleAccent().then(tint => { if (alive) savePrefs({tint}); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [prefs.wallpaper]);
+  const customize = lang === "pt" ? "Personalizar" : "Customize";
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || active === "news") return;
+      if (active === "tools") setTab("controls");
+      else close();
+    };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, []);
+  }, [active]);
   useEffect(() => {
     if (settings?.disabledModules?.includes("control-center")) close();
   }, [settings?.disabledModules]);
-  return <main className="lb-news-surface lb-thin-scroll h-screen w-screen overflow-y-auto overflow-x-hidden p-4"
-    style={{ color: "var(--lb-text)", ["--news-opacity" as string]: prefs.opacity + "%" }} data-testid="control-center">
-    <ControlPanel />
-  </main>;
+  return <div className="lc-sidebar" data-testid="control-center"
+    style={{ ["--panel-opacity" as string]: prefs.opacity + "%" }}>
+    <header className="lc-header">
+      <svg viewBox="0 0 32 32" aria-hidden="true" width="27" height="27" fill="var(--lb-accent)">
+        <path d="M16 0 31 15H20L10.5 5.5Z"/><path opacity=".65" d="m32 16-15 15V20l9.5-9.5Z"/>
+        <path d="M16 32 1 17h11l9.5 9.5Z"/><path opacity=".65" d="M0 16 15 1v11L5.5 21.5Z"/>
+      </svg>
+      <strong className="flex-1 text-xl">Lucent</strong>
+      <button title={customize} aria-label={customize} aria-pressed={active === "tools"} onClick={() => setTab(active === "tools" ? "controls" : "tools")}><Settings2 size={18}/></button>
+      <button title={t("settings.title")} aria-label={t("settings.title")} onClick={() => { void ipc.openWindow("settings"); close(); }}><Cog size={18}/></button>
+      <button aria-label={t("common.close")} onClick={close}><X size={19}/></button>
+    </header>
+    <nav className="lc-tabs" aria-label="Lucent">
+      <button aria-pressed={active === "controls"} onClick={()=>setTab("controls")}>{lang === "pt" ? "Controles" : "Controls"}</button>
+      {news && <button aria-pressed={active === "news"} onClick={()=>{setVisited(true);setTab("news");}}>{t("widget.news.name")}</button>}
+      <button aria-pressed={active === "widgets"} onClick={()=>setTab("widgets")}>Widgets</button>
+    </nav>
+    {visited && news && <div className="lc-news" hidden={active !== "news"}>
+      <NewsPanelContent embedded active={active === "news"} span="2x1" instance={{instanceId:"news-central", widgetId:"news", span:"2x1"}}/>
+    </div>}
+    {active !== "news" && <div className="lc-scroll lb-thin-scroll" key={active}>
+      {active === "tools" ? <ControlTools/> : active === "widgets" ? <SidebarWidgets/> : <ControlPanel/>}
+    </div>}
+  </div>;
 }
+
 
 function ControlPanel() {
   const prefs = useControlPrefs();
@@ -156,7 +195,7 @@ function ControlPanel() {
   const history = useTelemetry();
   const { last, state, busy, toggle } = useRadios();
   const settings = useSettings();
-  const [page, setPage] = useState<"home" | "wifi" | "bluetooth" | "monitor" | "tools">("home");
+  const [page, setPage] = useState<"home" | "wifi" | "bluetooth" | "monitor">("home");
   const back = () => setPage("home");
   const enabled = (id: string) => !settings?.disabledModules?.includes(id);
   const radios = enabled("quick-toggles");
@@ -164,7 +203,7 @@ function ControlPanel() {
   const network = last && networkStatus(last, t);
   const Battery = last ? batteryIcon(last) : BatteryFull;
   const tile = "lb-row lb-focus flex min-w-0 items-center gap-2 rounded-xl border-none p-3 text-start";
-  const surface = { background: "var(--lb-track)", color: "var(--lb-text)" };
+  const surface = { color: "var(--lb-text)" };
 
   if (radios && (page === "wifi" || page === "bluetooth")) {
     const View = page === "wifi" ? WifiView : BluetoothView;
@@ -179,10 +218,12 @@ function ControlPanel() {
           const Icon = key === "wifi" ? Wifi : Bluetooth;
           const label = t(`toggle.${key}`);
           const on = state(key);
-          return <button key={key} className={tile} style={surface} onClick={() => setPage(key)}
+          return <button key={key} className={tile+" lc-radio"} data-on={on === true} style={surface} onClick={() => setPage(key)}
             title={t(on === null ? "toggle.unavailable" : on ? "toggle.on" : "toggle.off", { label })}>
             <Icon size={18} style={{ color: on ? "var(--lb-accent)" : "var(--lb-faint)" }} />
-            <span className="flex-1 truncate font-semibold">{label}</span><ChevronRight size={14} />
+            <span className="min-w-0 flex-1"><b className="block truncate">{label}</b>
+              <small className="block truncate">{key === "wifi" && last?.networkType === "wifi" && last.networkAdapter ? last.networkAdapter : on === null ? "–" : on ? (lang === "pt" ? "Ativado" : "On") : (lang === "pt" ? "Desativado" : "Off")}</small>
+            </span><ChevronRight size={14} />
           </button>;
         })}
         <div className="col-span-2 flex h-11 gap-2">
@@ -192,40 +233,43 @@ function ControlPanel() {
             onClick={() => void patchSettings(s => ({ ...s, doNotDisturb: !s.doNotDisturb }))} />
         </div>
       </div>,
-    status: (enabled("network") || enabled("battery")) && <div className="flex gap-2">
-        {enabled("network") && <div className={tile + " flex-1"} style={surface}>
-          <div className="min-w-0 flex-1"><strong>{t("metric.network")}</strong>
-            <div className="lb-muted truncate text-xs" title={network?.text}>{network?.text}</div>
-          </div>
-          {last ? METRICS.network.format(last, t) : "–"}
-        </div>}
-        {enabled("battery") && <div className={tile} style={surface}>
-          <Battery size={19} style={{ color: "var(--lb-green)" }} />
-          <div><div className="lb-muted text-xs">{t("metric.battery")}</div>{last ? METRICS.battery.format(last, t) : "–"}</div>
-        </div>}
-      </div>,
-    monitor: monitor && <button className={tile+" w-full flex-wrap"} style={surface} onClick={() => setPage("monitor")}>
-        <Cpu size={18} /><span className="flex-1 font-semibold">{t("monitor.title")}</span>
-        {last && <span className="lb-muted text-xs tabular-nums">CPU {formatPercent(last.cpuPercent)} · RAM {formatPercent(last.ramPercent)}{last.gpuPercent !== null && ` · GPU ${formatPercent(last.gpuPercent)}`}</span>}
-        <ChevronRight size={14} />
-      </button>,
+    status: (enabled("network") || enabled("battery")) && <div className="grid gap-2">
+      {enabled("network") && <div className="lc-card lc-stat" title={network?.text}>
+        {network ? <network.icon size={17}/> : <Wifi size={17}/>}<span>{t("metric.network")}</span>
+        {last && <><ArrowDown size={14}/>{formatBytesPerSecond(last.netDownBps)}<ArrowUp size={14}/>{formatBytesPerSecond(last.netUpBps)}</>}
+      </div>}
+      {enabled("battery") && <div className="lc-card lc-stat">
+        <Battery size={19} style={{ color:"var(--lb-green)" }}/><span>{t("metric.battery")}</span>
+        {last ? METRICS.battery.format(last,t) : "–"}
+      </div>}
+    </div>,
+    monitor: monitor && <button className="lc-metrics" onClick={()=>setPage("monitor")}>
+      <strong>{lang === "pt" ? "Desempenho" : t("monitor.title")}</strong>
+      <span className="mt-2 grid grid-cols-3 gap-2">
+        {(["cpuPercent","ramPercent","gpuPercent"] as const).map((key,i)=>{
+          const values = history.map(sample=>sample[key]).filter((v): v is number => v !== null);
+          const value = last?.[key];
+          return <span key={key} className="lc-card">
+            <small>{["CPU","RAM","GPU"][i]}</small>
+            <b className="block tabular-nums">{value == null ? "–" : formatPercent(value)}</b>
+            <Sparkline values={values} width={88+i} height={26} max={100} color={["var(--lb-accent)","#c491ff","#60eab4"][i]}/>
+          </span>;
+        })}
+      </span>
+    </button>,
     audio: enabled("volume") && <VolumeWidget span="1x1" instance={{ instanceId: "controls-volume", widgetId: "volume", span: "1x1" }} inline />,
     light: enabled("brightness") && <BrightnessWidget inline span="2x1" instance={{ instanceId: "controls-brightness", widgetId: "brightness", span: "2x1" }} />,
     tray: enabled("hidden-tray") && <HiddenTrayButton inline span="auto" instance={{ instanceId: "controls-tray", widgetId: "hidden-tray", span: "auto" }} />,
     alerts: <Alerts />,
   };
 
-  return <div className="flex flex-col gap-3" key={page}>
-    <div className="flex items-center gap-2">
-      {page !== "home" && <button className="lb-icon-btn h-7 w-7" aria-label={t("setup.back")} onClick={back}><ArrowLeft size={16} /></button>}
-      <strong className="flex-1">{t("widget.control-center.name")}</strong>
-      {page === "home" && <button className="lb-icon-btn h-8 w-8" title={lang === "pt" ? "Personalizar" : "Customize"} aria-label={lang === "pt" ? "Personalizar" : "Customize"} onClick={() => setPage("tools")}><Settings2 size={17}/></button>}
-      <button className="lb-icon-btn h-8 w-8" title={t("settings.title")} aria-label={t("settings.title")} onClick={() => { void ipc.openWindow("settings"); close(); }}><Cog size={17}/></button>
-      <button className="lb-icon-btn h-7 w-7" aria-label={t("common.close")} onClick={close}><X size={16} /></button>
-    </div>
-    {page === "tools" ? <ControlTools /> : page === "monitor" && monitor ? <SystemMonitorPanel history={history} open /> : <>
-      {prefs.order.map(id => blocks[id] && <div key={id} data-control={id} className="lb-control-block">{blocks[id]}</div>)}
-    </>}
+  if (page === "monitor" && monitor) return <div className="lc-stack">
+    <button className="lc-card flex items-center gap-2" onClick={back}><ArrowLeft size={16}/>{t("setup.back")}</button>
+    <SystemMonitorPanel history={history} open />
+  </div>;
+  return <div className="lc-stack">
+    {prefs.order.map(id => blocks[id] && <div key={id} data-control={id} className="lb-control-block">{blocks[id]}</div>)}
+    {enabled("media") && <SidebarPlayer/>}
   </div>;
 }
 

@@ -41,7 +41,7 @@ export function NewsPanel() {
   return <NewsPanelContent key={id} instance={{ instanceId: id, widgetId: "news", span: "2x1" }} span="2x1" />;
 }
 
-export function NewsPanelContent({ instance, preview }: WidgetProps) {
+export function NewsPanelContent({ instance, preview, embedded = false, active: visible = true }: WidgetProps & { embedded?: boolean; active?: boolean }) {
   const { t, locale } = useI18n();
   const settings = useSettings();
   const gate = useRef(requestGate());
@@ -66,17 +66,17 @@ export function NewsPanelContent({ instance, preview }: WidgetProps) {
   const closeReader = () => { readerGate.current.next(); setSelected(null); setReading(false); setReaderFallback(false); };
   const clear = () => { cancel(); closeReader(); setItems([]); setFailures(0); setLoaded(false); setUpdated(null); };
   useEffect(() => {
-    if (preview) return;
+    if (preview || embedded) return;
     void ipc.newsPanelLayout(Boolean(selected)).catch(() => setPanelError(true));
-  }, [Boolean(selected), settings?.newsSide, preview]);
+  }, [Boolean(selected), settings?.newsSide, preview, embedded]);
   useEffect(() => {
-    if (settings?.disabledModules?.includes("news")) void ipc.closeWindow("news");
-  }, [settings?.disabledModules]);
+    if (!embedded && settings?.disabledModules?.includes("news")) void ipc.closeWindow("news");
+  }, [settings?.disabledModules, embedded]);
   useEffect(() => {
-    const key = (event: KeyboardEvent) => { if (event.key === "Escape") { if (selected) closeReader(); else void ipc.closeWindow("news"); } };
+    const key = (event: KeyboardEvent) => { if (visible && event.key === "Escape") { if (selected) closeReader(); else void ipc.closeWindow(embedded ? "controls" : "news"); } };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  }, [Boolean(selected)]);
+  }, [Boolean(selected), visible, embedded]);
   const load = async () => {
     if (preview || active.current) return;
     const controller = new AbortController();
@@ -141,7 +141,7 @@ export function NewsPanelContent({ instance, preview }: WidgetProps) {
       </div>
     </article>}
     <section className="lb-news-list lb-news-surface" data-testid="news-panel">
-      <header className="lb-news-heading"><div><span className="lb-news-eyebrow">LUCENT</span><h1>{t("widget.news.name")}</h1></div><div className="flex gap-1"><button className="lb-icon-btn lb-focus p-2" aria-label={t("news.customize")} aria-expanded={customize} onClick={() => setCustomize((v) => !v)}><SlidersHorizontal size={17} /></button><button className="lb-icon-btn lb-focus p-2" onClick={() => { cancel(); readerGate.current.next(); void ipc.closeWindow("news"); }} aria-label={t("common.close")}><X size={19} /></button></div></header>
+      <header className="lb-news-heading"><div><span className="lb-news-eyebrow">LUCENT</span><h1>{t("widget.news.name")}</h1></div><div className="flex gap-1"><button className="lb-icon-btn lb-focus p-2" aria-label={t("news.customize")} aria-expanded={customize} onClick={() => setCustomize((v) => !v)}><SlidersHorizontal size={17} /></button>{!embedded && <button className="lb-icon-btn lb-focus p-2" onClick={() => { cancel(); readerGate.current.next(); void ipc.closeWindow("news"); }} aria-label={t("common.close")}><X size={19} /></button>}</div></header>
       {customize && <div className="lb-news-customize">
         <label>{t("news.transparency")}<input type="range" min="74" max="100" value={Math.round(opacity * 100)} onChange={(e) => change((s) => ({ ...s, newsOpacity: Number(e.target.value) / 100 }))} /></label>
         <label>{t("news.textSize")}<input type="range" min="14" max="22" value={fontSize} onChange={(e) => change((s) => ({ ...s, newsFontSize: Number(e.target.value) }))} /></label>

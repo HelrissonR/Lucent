@@ -43,10 +43,14 @@ function useThemeSync(): void {
   const dayTheme = useDayTheme(prefs.night);
   const settings = useSettings();
   useEffect(() => {
-    if (settings) applyTheme(dayTheme ?? settings.theme, settings.size, prefs.accent ? "AccentColor" : settings.accent);
+    if (settings) {
+      const accent = prefs.accent ? "AccentColor" : prefs.wallpaper && prefs.tint ? prefs.tint :
+        settings.accent === "#0A84FF" ? "#41dcf7" : settings.accent;
+      applyTheme(dayTheme ?? settings.theme, settings.size, accent);
+    }
     // « Mode économie »: CSS holds looping decorations still (index.css `html[data-eco]`).
     if (settings) document.documentElement.dataset.eco = String(settings.ecoMode);
-  }, [settings, dayTheme, prefs.accent]);
+  }, [settings, dayTheme, prefs.accent, prefs.wallpaper, prefs.tint]);
 }
 
 function DockWindow() {

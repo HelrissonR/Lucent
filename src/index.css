@@ -2041,3 +2041,90 @@ html[data-eco="true"] .lb-frame-preset {
 }
 @keyframes lb-controls-in { from { opacity:0; translate:0 8px; } }
 @keyframes lb-app-in { from { opacity:0; scale:.84; } }
+
+/* Lucent 3 — keep independent glass layers for the sidebar and the running rail. */
+.lc-sidebar {
+  --lb-text:#f5f9ff; --lb-muted:#bdcfe1; --lb-faint:#a5bad1; --lb-menu:#14283f;
+  --lb-track:#c8e6ff19; --lb-card:#b9dcff12; --lb-card-hover:#badfff26;
+  --lb-border:1px solid #daf0ff2e;
+  color-scheme:dark; color:var(--lb-text);
+  width:100vw; height:100vh; display:flex; flex-direction:column;
+  font-size:13px; line-height:1.35; overflow:hidden;
+  background:radial-gradient(ellipse at 5% 0%,#4584b035,transparent 60%),
+    linear-gradient(160deg,color-mix(in srgb,#152e4a var(--panel-opacity),transparent),color-mix(in srgb,#081728 var(--panel-opacity),transparent));
+  border:var(--lb-border); border-radius:18px;
+  backdrop-filter:blur(35px) saturate(1.25); box-shadow:inset 0 1px 0 #ffffff16;
+}
+.lc-header,.lc-tabs,.lc-stat,.lc-player,.lc-card h3 { display:flex; align-items:center; gap:10px; }
+.lc-header { padding:14px 16px 12px; gap:7px; }
+.lc-header button,.lc-tabs button,.lc-player button,.lc-metrics {
+  border:0; color:inherit; background:transparent; border-radius:10px; cursor:pointer;
+}
+.lc-header button,.lc-player button { display:grid; place-items:center; width:32px; height:32px; }
+.lc-sidebar button:disabled { opacity:.45; cursor:default; }
+.lc-sidebar button:focus-visible { outline:2px solid var(--lb-accent); outline-offset:-2px; }
+.lc-header button:hover,.lc-header button[aria-pressed=true],.lc-player button:hover,.lc-tabs button:hover { background:#ffffff15; }
+.lc-tabs { margin:0 16px; padding:4px; gap:3px; background:#06121c55; border:var(--lb-border); border-radius:15px; }
+.lc-tabs button { padding:7px 2px; flex:1; font-weight:600; }
+.lc-tabs button[aria-pressed=true] { background:linear-gradient(125deg,color-mix(in srgb,var(--lb-accent) 65%,white),var(--lb-accent)); color:#041524; }
+.lc-scroll,.lc-news { flex:1; min-height:0; }
+.lc-scroll { overflow-y:auto; overflow-x:hidden; padding:16px; }
+.lc-news .lb-news-panel { width:100%; height:100%; }
+.lc-news .lb-news-surface { background:transparent; border:none; }
+.lc-news .lb-news-eyebrow { display:none; }
+.lc-news .lb-news-reader-copy { padding:14px 16px 30px; }
+.lc-news select { color-scheme:dark; }
+.lc-stack { display:flex; flex-direction:column; gap:13px; min-height:100%; }
+.lc-card,.lc-radio,.lc-sidebar .lb-control-block:is([data-control=audio],[data-control=light],[data-control=tray],[data-control=alerts]) {
+  padding:11px 12px; border-radius:14px; color:inherit;
+  background:linear-gradient(130deg,#d5ebff12,#aecfff09); border:var(--lb-border);
+  box-shadow:inset 0 1px 0 #ffffff09;
+}
+.lc-sidebar .lc-radio { min-height:66px; }
+.lc-sidebar .lc-radio[data-on=true] { background:linear-gradient(130deg,#186da8a8,#124375b5); border-color:#65d8ff85; }
+.lc-radio small { margin-top:3px; color:var(--lb-muted); font-size:11.5px; }
+.lc-sidebar [data-control=radios] .lb-icon-btn { flex-direction:row; gap:5px; border:var(--lb-border); background-color:#bfdcff0b; }
+.lc-sidebar [data-control=radios] .lb-icon-btn span { font-size:11px !important; }
+.lc-sidebar [data-control=tray] .lb-tray-cell { border-radius:9px; }
+.lc-sidebar [data-control=audio] [data-testid=volume-popover] { gap:4px; }
+.lc-sidebar [data-control=light] [data-testid=brightness-popover] { gap:6px; }
+.lc-sidebar [data-control=light] .lb-faint { display:none; }
+.lc-sidebar [data-control=light] input { accent-color:var(--lb-accent) !important; }
+.lc-stat { gap:6px; font-size:12px; font-variant-numeric:tabular-nums; flex-wrap:wrap; }
+.lc-stat span { flex:1; font-size:13px; }
+.lc-metrics { text-align:start; width:100%; padding:0; }
+.lc-metrics .lc-card { padding:8px; min-width:0; }
+.lc-metrics b { font-size:17px; font-weight:500; }
+.lc-metrics svg { width:100%; display:block; }
+.lc-metrics:hover .lc-card, .lc-card:is(button):hover { border-color:var(--lb-accent); }
+.lc-player { margin-top:auto; gap:16px; }
+.lc-art { display:grid; place-items:center; width:clamp(58px,20vw,94px); aspect-ratio:1; background:linear-gradient(155deg,#279ece,#284677 60%,#48418a); border-radius:12px; overflow:hidden; }
+.lc-art img { width:100%; height:100%; object-fit:cover; }
+.lc-player button:nth-child(2) { border:1px solid var(--lb-accent); border-radius:50%; box-shadow:0 0 15px color-mix(in srgb,var(--lb-accent) 20%,transparent); }
+.lc-folder [data-app-id] { width:100% !important; max-width:100%; }
+.lc-folder .lb-app-section { height:auto; }
+.lc-folder { margin-bottom:6px; }
+html[data-theme="beige"] .lb-pill:not(.lb-clear):not([data-glass="live"]) {
+  --lb-text:#eff8ff; --lb-muted:#c3d5eb; --lb-faint:#abc1d8; --lb-card:#c1dfff12; --lb-track:#bddfff26;
+  background:linear-gradient(150deg,#182a43eb,#081523e0); border:1px solid #c1e2ff40; color:var(--lb-text);
+}
+html[data-theme="beige"] .lb-pill.lb-running-dock, .lb-pill.lb-running-dock { border:1px solid var(--lb-accent); }
+.lb-running-dock [data-app-id][data-active=true] { box-shadow:inset 0 -2px var(--lb-accent); }
+@media(max-height:820px) {
+  .lc-stack { gap:9px; }
+  .lc-scroll { padding:12px 14px; }
+  .lc-header { padding-block:8px; }
+  .lc-sidebar .lc-radio { min-height:54px; padding:8px; }
+  .lc-sidebar .lc-card,.lc-sidebar .lb-control-block:is([data-control=audio],[data-control=light],[data-control=tray],[data-control=alerts]) { padding-block:7px; }
+}
+@media(max-width:350px) {
+  .lc-sidebar [data-control=radios] .lb-icon-btn { flex-direction:column; gap:2px; }
+  .lc-scroll { padding:10px; }
+  .lc-header,.lc-tabs { gap:2px; }
+  .lc-stat { font-size:10px; gap:3px; }
+}
+.lc-sidebar [data-control=alerts]:empty { display:none; }
+.lc-sidebar input[type=range] { accent-color:var(--lb-accent); }
+.lc-sidebar [data-control=audio]:has(+ [data-control=light]) { border-radius:14px 14px 0 0; border-bottom:0; padding-bottom:4px; }
+.lc-sidebar [data-control=audio]+[data-control=light] { margin-top:-13px; border-radius:0 0 14px 14px; border-top:0; padding-top:4px; }
+@media(max-height:820px) { .lc-sidebar [data-control=audio]+[data-control=light] { margin-top:-9px; } }

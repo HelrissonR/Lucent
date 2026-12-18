@@ -7,6 +7,29 @@ import { suggestFolders } from "../lib/smartFolders";
 import { defaults, normalizePrefs, savePrefs, useControlPrefs, type Section } from "../lib/controlPrefs";
 import type { Settings } from "../types/lucent";
 
+let pending: Promise<string> | undefined;
+export function sampleAccent() {
+  if (!pending) pending = readAccent().finally(() => { pending = undefined; });
+  return pending;
+}
+async function readAccent() {
+      const data = await ipc.wallpaperSample();
+      const image = await createImageBitmap(new Blob([data]), {resizeWidth:32,resizeHeight:32});
+      const ctx = new OffscreenCanvas(32,32).getContext("2d")!;
+      ctx.drawImage(image,0,0); image.close();
+      const pixels = ctx.getImageData(0,0,32,32).data;
+      const sums = [0,0,0];
+      let total = 0;
+      for (let i=0; i<pixels.length; i+=4) {
+        const rgb = [pixels[i],pixels[i+1],pixels[i+2]];
+        const weight = 1 + Math.max(...rgb) - Math.min(...rgb);
+        rgb.forEach((v,j) => sums[j]+=v*weight);
+        total += weight;
+      }
+      const accent = "#"+sums.map(v => Math.max(40,Math.min(218,Math.round(v/total))).toString(16).padStart(2,"0")).join("");
+      return accent;
+}
+
 export function Alerts() {
   const { lang, locale } = useI18n();
   const pt = lang === "pt";
@@ -21,11 +44,11 @@ export function Alerts() {
     read();
     return () => { latest++; off(); };
   }, []);
+  if (!items.length) return null;
   return <section>
     <div className="flex items-center gap-2"><Bell size={15} /><strong className="flex-1">{pt ? "Notificações do Lucent" : "Lucent notifications"}</strong>
       {!!items.length && <button className="lb-icon-btn h-7 w-7" aria-label={pt ? "Limpar" : "Clear"} onClick={() => void ipc.recentAlerts(true).then(setItems)}><Trash2 size={14} /></button>}
     </div>
-    {items.length === 0 && <div className="lb-muted mt-1 text-xs">{pt ? "Nenhuma notificação nesta sessão" : "No notifications this session"}</div>}
     <ol className="lb-thin-scroll max-h-44 overflow-y-auto">{items.map((item, i) => <li key={i} className="mt-2 flex gap-2 text-xs">
       <time className="lb-muted">{new Date(item.time).toLocaleTimeString(locale, {hour:"2-digit",minute:"2-digit"})}</time>
       <span className="min-w-0 break-words">{item.title}</span>
@@ -83,11 +106,12 @@ export function ControlTools() {
       ["hideOpenPins", pt ? "Ocultar favoritos já abertos" : "Hide open favorites"],
       ["softShadow", pt ? "Sombras dos docks" : "Dock shadows"],
       ["night", pt ? "Tema claro das 7h às 19h e escuro à noite" : "Light from 7am to 7pm, dark at night"],
+      ["wallpaper", pt ? "Atualizar cor pelo papel de parede ao abrir a Central" : "Match wallpaper when opening the panel"],
       ["accent", pt ? "Usar cor de destaque do Windows" : "Use Windows accent color"],
       ["island", pt ? "Ilha de atividade" : "Activity island"],
       ["devices", pt ? "Bluetooth, câmera, microfone e downloads (consulta periódica)" : "Bluetooth, camera, microphone and downloads (periodic checks)"],
     ] as const).map(([key,label]) => <label key={key} className="flex items-center gap-2">
-      <input type="checkbox" checked={prefs[key]} onChange={e=>savePrefs({[key]: e.target.checked})}/>{label}
+      <input type="checkbox" checked={prefs[key]} onChange={e=>savePrefs({[key]: e.target.checked, ...(key === "accent" ? {wallpaper:false} : key === "wallpaper" ? {accent:false} : {})})}/>{label}
     </label>)}
     <label className="flex items-center gap-2"><input type="checkbox" checked={!!settings.smartHide && settings.autoHideDock}
       onChange={e => { const on = e.target.checked; void run(() => patchSettings(s => ({ ...s, autoHideDock: on, smartHide: on }))); }} />
@@ -96,22 +120,9 @@ export function ControlTools() {
       onChange={e => { const on = e.target.checked; void run(() => patchSettings(s => ({ ...s, autoUpdate: on }))); }} />
       {pt ? "Instalar versões assinadas do HelrissonR automaticamente ao iniciar" : "Install signed HelrissonR releases automatically at startup"}</label>
     <button disabled={busy} onClick={() => void run(async () => {
-      const data = await ipc.wallpaperSample();
-      const image = await createImageBitmap(new Blob([data]), {resizeWidth:32,resizeHeight:32});
-      const ctx = new OffscreenCanvas(32,32).getContext("2d")!;
-      ctx.drawImage(image,0,0); image.close();
-      const pixels = ctx.getImageData(0,0,32,32).data;
-      const sums = [0,0,0];
-      let total = 0;
-      for (let i=0; i<pixels.length; i+=4) {
-        const rgb = [pixels[i],pixels[i+1],pixels[i+2]];
-        const weight = 1 + Math.max(...rgb) - Math.min(...rgb);
-        rgb.forEach((v,j) => sums[j]+=v*weight);
-        total += weight;
-      }
-      const accent = "#"+sums.map(v => Math.max(40,Math.min(218,Math.round(v/total))).toString(16).padStart(2,"0")).join("");
+      const accent = await sampleAccent();
       await patchSettings(s=>({...s,accent}));
-      savePrefs({accent:false});
+      savePrefs({accent:false, wallpaper:false});
     })}>{pt ? "Extrair cor do papel de parede" : "Sample wallpaper color"}</button>
     <button disabled={busy || settings.disabledModules.includes("collection")} onClick={() => void run(async () => {
       const layout = await ipc.getLayout();

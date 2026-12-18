@@ -1,6 +1,6 @@
 import { useSyncExternalStore, useState, useEffect } from "react";
 
-export const sections = ["radios", "tray", "audio", "light", "status", "monitor", "alerts"] as const;
+export const sections = ["radios", "tray", "audio", "light", "monitor", "status", "alerts"] as const;
 export type Section = typeof sections[number];
 export interface ControlPrefs {
   order: Section[];
@@ -11,11 +11,13 @@ export interface ControlPrefs {
   devices: boolean;
   night: boolean;
   accent: boolean;
+  wallpaper: boolean;
+  tint?: string;
   softShadow: boolean;
 }
 export const defaults: ControlPrefs = {
   order: [...sections], gap: 12, hideOpenPins: false, opacity: 96, island: true,
-  devices: false, night: false, accent: false, softShadow: true,
+  devices: false, night: false, wallpaper: false, accent: false, softShadow: true,
 };
 const key = "lucent.controls.v2";
 export function normalizePrefs(input: unknown): ControlPrefs {
@@ -23,8 +25,9 @@ export function normalizePrefs(input: unknown): ControlPrefs {
   const result = { ...defaults };
   const valid = Array.isArray(p.order) ? p.order.filter(id => sections.includes(id)) : [];
   result.order = [...new Set([...valid, ...sections])];
-  for (const k of ["hideOpenPins", "island", "devices", "night", "accent", "softShadow"] as const)
+  for (const k of ["hideOpenPins", "island", "devices", "night", "wallpaper", "accent", "softShadow"] as const)
     if (typeof p[k] === "boolean") result[k] = p[k];
+  if (typeof p.tint === "string" && /^#[a-f0-9]{6}$/i.test(p.tint)) result.tint = p.tint;
   const clamp = (v: unknown, min: number, max: number, fallback: number) =>
     typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : fallback;
   result.gap = clamp(p.gap, 4, 40, defaults.gap);

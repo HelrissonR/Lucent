@@ -123,6 +123,16 @@ export function BrightnessWidget({ span, preview: previewProp, inline = false }:
   const label = (d: BrightnessDisplay, i: number) => (d.internal ? t("brightness.internal") : list.length > 1 || !d.name || d.name.startsWith("#") ? t("brightness.monitor", { n: i + 1 - (list[0]?.internal ? 1 : 0) }) : d.name);
   const Icon = main && main.percent < 40 ? SunDim : Sun;
 
+  if (inline && main && list.length === 1) return <>
+    <label className="flex items-center gap-2">
+      <span className="grid h-8 w-8 shrink-0 place-items-center"><Icon size={17}/></span>
+      <span className="w-12 truncate">{t("widget.brightness.name")}</span>
+      <input type="range" min="0" max="100" value={main.percent} className="min-w-0 flex-1"
+        aria-label={t("widget.brightness.name")} onChange={e=>setOne(main.id,Number(e.target.value))}/>
+      <span className="w-10 shrink-0 text-end font-semibold tabular-nums">{formatPercent(main.percent)}</span>
+    </label>
+    {error && <div role="alert">{error}</div>}
+  </>;
   const controls = (
         <div data-testid="brightness-popover" className="flex flex-col gap-3">
           <div className="font-semibold">{t("widget.brightness.name")}</div>
