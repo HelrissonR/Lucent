@@ -72,7 +72,8 @@ function TrayMenu(props: { menu: MenuState; onAction: (icon: TrayIcon, action: T
   const ref = useRef<HTMLDivElement | null>(null);
   const width = 228;
   const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden", width });
-  useCapture(true);
+  const inline = document.documentElement.dataset.window === "controls";
+  useCapture(!inline);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -80,20 +81,20 @@ function TrayMenu(props: { menu: MenuState; onAction: (icon: TrayIcon, action: T
     const h = el.offsetHeight;
     const r = menu.rect;
     const left = Math.min(Math.max(8, r.left + r.width / 2 - width / 2), window.innerWidth - width - 8);
-    if (position === "left" || position === "right") {
+    if (!inline && (position === "left" || position === "right")) {
       setStyle({ ...placeBeside(r, width, h, position), width });
       return;
     }
     const top = position === "bottom" ? Math.max(8, r.top - h - 10) : Math.min(window.innerHeight - h - 8, r.bottom + 10);
     setStyle({ left, top, width });
-  }, [menu, position]);
+  }, [menu, position, inline]);
 
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       if (ref.current?.contains(e.target as Node)) return;
       onClose();
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } };
     const t0 = window.setTimeout(() => {
       document.addEventListener("pointerdown", onDown, true);
       document.addEventListener("contextmenu", onDown as unknown as EventListener, true);
@@ -155,7 +156,7 @@ function TrayMenu(props: { menu: MenuState; onAction: (icon: TrayIcon, action: T
   );
 }
 
-export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
+export function HiddenTrayButton({ preview: previewProp, inline = false }: WidgetProps & { inline?: boolean }) {
   const { t } = useI18n();
   const preview = usePreview() || Boolean(previewProp);
   const position = useHub((s) => s.position);
@@ -189,17 +190,18 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
       .catch((e) => setError(errorMessage(e)));
   }, []);
 
-  // Warm once so the first open is instant, then refresh only while the card is open.
+  // Only enumerate tray processes while visible. A slow read cannot overlap its successor.
   useEffect(() => {
-    if (preview) return;
-    void load();
-  }, [preview, load]);
-  useEffect(() => {
-    if (preview || !open) return;
-    void load();
-    const timer = window.setInterval(() => void load(), REFRESH_MS);
-    return () => window.clearInterval(timer);
-  }, [preview, open, load]);
+    if (preview || (!inline && !open)) return;
+    let stopped = false;
+    let timer = 0;
+    const poll = async () => {
+      if (!document.hidden) await load();
+      if (!stopped) timer = window.setTimeout(poll, REFRESH_MS);
+    };
+    void poll();
+    return () => { stopped = true; window.clearTimeout(timer); };
+  }, [preview, inline, open, load]);
 
   const closeCard = useCallback(() => {
     setOpen(false);
@@ -210,7 +212,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
   // keep it open for a moment so the user can quit several apps in a row.
   const holdOpenUntil = useRef(0);
   // USB drives live in this card too: listed under the icons while something is plugged in.
-  const usb = useUsbDrives(preview);
+  const usb = useUsbDrives(preview, open || inline);
   const closeCardUnlessQuitting = useCallback(() => Date.now() > holdOpenUntil.current && closeCard(), [closeCard]);
 
   const run = (icon: TrayIcon, action: TrayAction) => {
@@ -242,34 +244,14 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
   const Chevron = { bottom: ChevronUp, top: ChevronDown, left: ChevronRight, right: ChevronLeft }[position];
   const label = t("tray.showHidden");
 
-  return (
-    <div className="flex h-full shrink-0 items-center">
-      <button
-        ref={anchor}
-        data-testid="tray-chevron"
-        className="lb-card lb-tray-chevron lb-focus relative flex h-full shrink-0 items-center justify-center border-none"
-        style={{ width: "calc(var(--lb-icon) + 10px)", ["--lb-chevron-nudge" as string]: position === "bottom" ? "-1px" : "1px" }}
-        title={error ?? label}
-        aria-label={label}
-        aria-expanded={open}
-        onClick={(e) => {
-          e.stopPropagation();
-          if (preview) return;
-          setMenu(null);
-          setOpen((v) => !v);
-        }}
-      >
-        <Chevron size={14} strokeWidth={2.2} className="lb-muted" />
-        {error && <span className="absolute end-[5px] top-[6px] h-1.5 w-1.5 rounded-full" style={{ background: "var(--lb-amber)" }} aria-hidden />}
-      </button>
-      <Popover anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} surface={CARD_SURFACE} testId="tray-card">
+  const content = <>
         <div data-testid="tray-panel" className="relative">
           {list.length > 0 ? (
             <div
               ref={gridRef}
               data-testid="tray-grid"
               className="grid justify-items-center"
-              style={{ gridTemplateColumns: `repeat(${COLUMNS}, 1fr)`, gap: GAP }}
+              style={{ gridTemplateColumns: inline ? "repeat(auto-fill,minmax(34px,1fr))" : `repeat(${COLUMNS}, 1fr)`, gap: GAP }}
             >
               {list.map((icon) => (
                 <button
@@ -277,7 +259,7 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
                   data-testid="tray-icon"
                   data-self={icon.isSelf ? "" : undefined}
                   className="lb-tray-cell lb-focus flex items-center justify-center border-none bg-transparent p-0"
-                  style={{ width: ICON, height: ICON }}
+                  style={{ width: inline ? 34 : ICON, height: inline ? 34 : ICON }}
                   aria-label={icon.name}
                   onPointerEnter={(e) => {
                     const r = e.currentTarget.getBoundingClientRect();
@@ -301,12 +283,12 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
                     setMenu({ icon, rect });
                   }}
                 >
-                  <TrayGlyph icon={icon} size={GLYPH} />
+                  <TrayGlyph icon={icon} size={inline ? 21 : GLYPH} />
                 </button>
               ))}
             </div>
           ) : (
-            <div className="py-1 text-center" style={{ fontSize: "var(--lb-small)", color: "rgba(255, 255, 255, 0.6)" }}>
+            <div className="py-1 text-center" style={{ fontSize: "var(--lb-small)", color: "var(--lb-muted)" }}>
               {loaded ? t("tray.none") : t("tray.loading")}
             </div>
           )}
@@ -320,11 +302,41 @@ export function HiddenTrayButton({ preview: previewProp }: WidgetProps) {
         </div>
         {usb.drives && usb.drives.length > 0 && (
           <div data-testid="tray-usb" className="mt-3">
-            <div className="mb-1.5 text-[11px] font-semibold" style={{ color: "rgba(255, 255, 255, 0.6)" }}>{t("widget.usb.name")}</div>
+            <div className="mb-1.5 text-[11px] font-semibold" style={{ color: "var(--lb-muted)" }}>{t("widget.usb.name")}</div>
             {usb.error && <div className="mb-1.5 text-[11.5px]" style={{ color: "var(--lb-red)" }}>{usb.error}</div>}
             <UsbDriveRows drives={usb.drives} busy={usb.busy} onEject={usb.eject} />
           </div>
         )}
+  </>;
+  if (inline) return <section aria-label={label}>
+    <h3 className="mb-2 font-semibold">{t("widget.hidden-tray.name")}</h3>
+    {content}
+    {error && <p role="alert" className="text-xs" style={{ color: "var(--lb-red)" }}>{error}</p>}
+    {menu && <TrayMenu menu={menu} onAction={run} onClose={closeMenu} />}
+  </section>;
+
+  return (
+    <div className="flex h-full shrink-0 items-center">
+      <button
+        ref={anchor}
+        data-testid="tray-chevron"
+        className="lb-card lb-tray-chevron lb-focus relative flex h-full shrink-0 items-center justify-center border-none"
+        style={{ width: "calc(var(--lb-icon) + 10px)", ["--lb-chevron-nudge" as string]: position === "bottom" ? "-1px" : "1px" }}
+        title={error ?? label}
+        aria-label={label}
+        aria-expanded={open}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (preview) return;
+          setMenu(null);
+          setOpen((v) => !v);
+        }}
+      >
+        <Chevron size={14} strokeWidth={2.2} className="lb-muted" />
+        {error && <span className="absolute end-[5px] top-[6px] h-1.5 w-1.5 rounded-full" style={{ background: "var(--lb-amber)" }} aria-hidden />}
+      </button>
+      <Popover anchor={anchor} open={open} onClose={closeCardUnlessQuitting} width={CARD_WIDTH} surface={CARD_SURFACE} testId="tray-card">
+        {content}
       </Popover>
       {menu && <TrayMenu menu={menu} onAction={run} onClose={closeMenu} />}
     </div>

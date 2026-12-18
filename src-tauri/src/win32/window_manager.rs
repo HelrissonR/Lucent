@@ -558,7 +558,27 @@ pub fn dock_in_use() -> bool {
     HIT_REGIONS.lock().values().any(|e| e.hold || e.interactive == Some(true))
 }
 
+// Session only: no notification bodies or actions are written to the profile.
+static ALERTS: Lazy<Mutex<Vec<serde_json::Value>>> = Lazy::new(|| Mutex::new(Vec::new()));
+
+pub fn recent_alerts(clear: bool) -> Vec<serde_json::Value> {
+    let mut alerts = ALERTS.lock();
+    if clear { alerts.clear(); }
+    alerts.clone()
+}
+
 pub fn push_toast(app: &AppHandle, spec: serde_json::Value) {
+    if let Some(title) = spec["title"].as_str() {
+        let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64;
+        let mut alerts = ALERTS.lock();
+        alerts.insert(0, serde_json::json!({"title": title.chars().take(200).collect::<String>(), "time":time}));
+        alerts.truncate(30);
+        drop(alerts);
+        let _ = app.emit_to("controls", "alerts:changed", ());
+        if spec["id"].as_str().is_some_and(|id| id.starts_with("pomodoro") || id.contains("timer")) {
+            let _ = app.emit_to("dock", "island:timer", title.to_owned());
+        }
+    }
     {
         let mut slot = TOAST.lock();
         if slot.live {
@@ -1719,10 +1739,10 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                     emit_hidden(&app, hidden, auto.is_hidden());
                 }
 
-                let (enabled, auto_on, edge, dwell_on, desktop_only) = {
+                let (enabled, auto_on, edge, dwell_on, desktop_only, smart) = {
                     let s = app.state::<AppState>();
                     let s = s.settings.read();
-                    (s.hide_on_fullscreen, s.auto_hide_dock, DockEdge::parse(&s.position), s.fullscreen_dwell_reveal, s.desktop_only)
+                    (s.hide_on_fullscreen, s.auto_hide_dock, DockEdge::parse(&s.position), s.fullscreen_dwell_reveal, s.desktop_only, s.smart_hide)
                 };
                 // The fullscreen rule keeps its own cadence even while auto-hide polls at 35 ms.
                 if foreground_changed || last_fullscreen_check.elapsed() >= FULLSCREEN_POLL {
@@ -1785,7 +1805,11 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                 if hide_now == hidden {
                     if !hidden {
                         // Auto-hide only runs while no fullscreen app already has the dock hidden.
-                        let sample = if auto_on { sample_auto_hide(&app, dock_hwnd, edge) } else { Some((AutoHideSample::default(), None, true)) };
+                        let maximized = if auto_on && smart {
+                            foreground_info(unsafe { GetForegroundWindow() }).filter(|f| !f.own_process && f.zoomed).map(|f| f.monitor)
+                        } else { None };
+                        let hide_here = auto_on && (!smart || maximized.is_some_and(|m| monitor_rect_of(dock_hwnd) == Some(m)));
+                        let sample = if hide_here { sample_auto_hide(&app, dock_hwnd, edge) } else { Some((AutoHideSample::default(), None, true)) };
                         let stays = {
                             let s = app.state::<AppState>();
                             let s = s.settings.read();
@@ -1805,7 +1829,7 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                             s.hold |= genie && !auto.is_hidden();
                             s
                         });
-                        match sample.and_then(|s| auto.step(auto_on, s, Instant::now())) {
+                        match sample.and_then(|s| auto.step(hide_here, s, Instant::now())) {
                             Some(AutoHideEffect::StartHide) => emit_hidden(&app, false, true),
                             Some(AutoHideEffect::FinishHide) => {
                                 // The window stays shown but empty: no hit rect is registered, so it is
@@ -1829,13 +1853,14 @@ pub fn start_fullscreen_watch(app: AppHandle) {
                                 continue;
                             }
                             let machine = extra_auto.entry(label.clone()).or_default();
-                            let sample = if auto_on { sample_extra(&window, edge) } else { Some((AutoHideSample::default(), true)) };
+                            let hide_extra = auto_on && (!smart || maximized.is_some_and(|m| window.hwnd().ok().and_then(|raw| monitor_rect_of(HWND(raw.0))) == Some(m)));
+                            let sample = if hide_extra { sample_extra(&window, edge) } else { Some((AutoHideSample::default(), true)) };
                             let Some((mut s, near)) = sample else { continue };
                             s.hold |= genie && !machine.is_hidden();
                             if near || matches!(machine.phase, AutoHidePhase::Leaving(_)) {
                                 auto_poll = AUTO_HIDE_POLL;
                             }
-                            match machine.step(auto_on, s, Instant::now()) {
+                            match machine.step(hide_extra, s, Instant::now()) {
                                 Some(AutoHideEffect::StartHide) => {
                                     let _ = app.emit("dock:autohide-extra", (label, true));
                                 }

@@ -48,7 +48,7 @@ function useCoalescedWriter(onResult: (d: BrightnessDisplay) => void, onError: (
   );
 }
 
-export function BrightnessWidget({ span, preview: previewProp }: WidgetProps) {
+export function BrightnessWidget({ span, preview: previewProp, inline = false }: WidgetProps & { inline?: boolean }) {
   const { t } = useI18n();
   const preview = usePreview() || Boolean(previewProp);
   const [displays, setDisplays] = useState<BrightnessDisplay[] | null>(preview ? SAMPLE : null);
@@ -123,6 +123,39 @@ export function BrightnessWidget({ span, preview: previewProp }: WidgetProps) {
   const label = (d: BrightnessDisplay, i: number) => (d.internal ? t("brightness.internal") : list.length > 1 || !d.name || d.name.startsWith("#") ? t("brightness.monitor", { n: i + 1 - (list[0]?.internal ? 1 : 0) }) : d.name);
   const Icon = main && main.percent < 40 ? SunDim : Sun;
 
+  const controls = (
+        <div data-testid="brightness-popover" className="flex flex-col gap-3">
+          <div className="font-semibold">{t("widget.brightness.name")}</div>
+          {list.map((d, i) => (
+            <div key={d.id} className="flex flex-col gap-1">
+              <div className="flex justify-between gap-2" style={{ fontSize: "var(--lb-small)" }}>
+                <span className="truncate">{label(d, i)}</span>
+                <span className="shrink-0 tabular-nums lb-muted">{formatPercent(d.percent)}</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={d.percent}
+                data-testid="brightness-slider"
+                aria-label={label(d, i)}
+                onChange={(e) => setOne(d.id, Number(e.target.value))}
+                style={{ accentColor: "var(--lb-amber)" }}
+              />
+            </div>
+          ))}
+          <div className="lb-faint" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
+            {t("brightness.hint")}
+          </div>
+          {error && (
+            <div className="truncate" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error}>
+              {error}
+            </div>
+          )}
+        </div>
+  );
+  if (inline) return list.length ? controls : <p className="lb-muted text-xs">{error ?? (displays ? t("brightness.none") : t("common.loading"))}</p>;
+
   return (
     <>
       <WidgetCard span={span} cardRef={card} title={error ?? t("widget.brightness.name")} onClick={() => !preview && list.length > 0 && setOpen((o) => !o)}>
@@ -164,35 +197,7 @@ export function BrightnessWidget({ span, preview: previewProp }: WidgetProps) {
         </div>
       </WidgetCard>
       <Popover anchor={card} open={open && !preview} onClose={() => setOpen(false)} width={300}>
-        <div data-testid="brightness-popover" className="flex flex-col gap-3">
-          <div className="font-semibold">{t("widget.brightness.name")}</div>
-          {list.map((d, i) => (
-            <div key={d.id} className="flex flex-col gap-1">
-              <div className="flex justify-between gap-2" style={{ fontSize: "var(--lb-small)" }}>
-                <span className="truncate">{label(d, i)}</span>
-                <span className="shrink-0 tabular-nums lb-muted">{formatPercent(d.percent)}</span>
-              </div>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={d.percent}
-                data-testid="brightness-slider"
-                aria-label={label(d, i)}
-                onChange={(e) => setOne(d.id, Number(e.target.value))}
-                style={{ accentColor: "var(--lb-amber)" }}
-              />
-            </div>
-          ))}
-          <div className="lb-faint" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
-            {t("brightness.hint")}
-          </div>
-          {error && (
-            <div className="truncate" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error}>
-              {error}
-            </div>
-          )}
-        </div>
+        {controls}
       </Popover>
     </>
   );

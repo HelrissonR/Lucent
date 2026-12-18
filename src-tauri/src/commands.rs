@@ -39,11 +39,49 @@ pub fn get_settings(state: State<'_, AppState>) -> Settings {
     state.settings.read().clone()
 }
 
+#[tauri::command]
+pub fn recent_alerts(window: WebviewWindow, clear: bool) -> Result<Vec<Value>, String> {
+    if window.label() != "controls" { return Err("Controls only".into()); }
+    Ok(window_manager::recent_alerts(clear))
+}
+
+// Keep the snapshot inside the local DB. No imported commands, credentials or executable paths.
+#[tauri::command]
+pub fn control_backup(app: AppHandle, window: WebviewWindow, state: State<'_, AppState>, restore: bool, prefs: Option<Value>) -> Result<Value, String> {
+    if window.label() != "controls" { return Err("Controls only".into()); }
+    let key = "control_backup_v1";
+    if !restore {
+        let layout = state.db.kv_get("layout").ok_or("Layout unavailable")?;
+        let snapshot = serde_json::json!({"layout":layout, "settings":state.settings.read().clone(), "prefs":prefs});
+        state.db.kv_set(key, &snapshot.to_string()).map_err(|e| e.to_string())?;
+        return Ok(Value::Null);
+    }
+    let snapshot: Value = serde_json::from_str(&state.db.kv_get(key).ok_or("No backup / Nenhuma cópia salva")?).map_err(|e| e.to_string())?;
+    let layout: Value = serde_json::from_str(snapshot["layout"].as_str().ok_or("Invalid layout")?).map_err(|e| e.to_string())?;
+    if !layout.is_array() { return Err("Invalid layout".into()); }
+    let mut settings: Settings = serde_json::from_value(snapshot["settings"].clone()).map_err(|e| e.to_string())?;
+    // Restoring appearance must never change login, provider connections or taskbar policy.
+    {
+        let current = state.settings.read();
+        settings.launch_at_login = current.launch_at_login;
+        settings.taskbar_mode = current.taskbar_mode.clone();
+        settings.providers = current.providers.clone();
+    }
+    update_settings(app.clone(), app.state::<AppState>(), settings)?;
+    save_layout(app.clone(), window, state, layout)?;
+    Ok(snapshot["prefs"].clone())
+}
+
 /// Replace the settings document and apply every side effect of what changed.
 #[tauri::command]
 pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings: Settings) -> Result<Settings, String> {
     #[cfg(feature = "isolated-test")]
     { settings.launch_at_login = false; }
+    if crate::safe_mode() {
+        settings.launch_at_login = false;
+        settings.taskbar_mode = "native".into();
+        settings.eco_mode = true;
+    }
     settings.cap_custom_css();
     settings.normalize_organization();
     let previous = state.settings.read().clone();
@@ -68,7 +106,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, mut settings:
     if previous.search_hotkey != settings.search_hotkey {
         crate::win32::sentinel::set_search_hotkey(settings.search_hotkey);
     }
-    if previous.launch_at_login != settings.launch_at_login && !cfg!(feature = "isolated-test") {
+    if !crate::safe_mode() && previous.launch_at_login != settings.launch_at_login && !cfg!(feature = "isolated-test") {
         crate::win32::set_launch_at_login(settings.launch_at_login)?;
     }
     if previous.theme != settings.theme {
@@ -747,6 +785,7 @@ pub fn winkey_ack(press: u64) {
 /// (the installer then replaces and relaunches Lucent; a dev build only reports it).
 #[tauri::command]
 pub async fn check_for_update(app: AppHandle) -> Result<Option<String>, String> {
+    if crate::safe_mode() { return Err("Safe mode".into()); }
     crate::updater::check(&app).await
 }
 
@@ -882,11 +921,23 @@ pub async fn delete_local_event(app: AppHandle, uid: String) -> Result<(), Strin
 // Layout, notes, todos
 // ---------------------------------------------------------------------------------------------
 
-/// Widgets introduced after a layout was first saved, added once (removing them afterwards sticks).
-/// (kv flag, widget, span, insert before the first of these widgets present, else at the end)
-const LAYOUT_MIGRATIONS: &[(&str, &str, &str, &[&str])] = &[
-    ("layout_migration_hidden_tray", "hidden-tray", "auto", &["clock"]),
-];
+// Preserve explicit collections and let users add the separate chevron again later.
+const TRAY_MIGRATION: &str = "layout_control_tray_v1";
+fn integrate_tray(items: &mut Vec<Value>) -> bool {
+    let standalone = |item: &Value| item["groupId"].as_str().unwrap_or_default().is_empty();
+    let mut has_center = items.iter().any(|item| standalone(item) && item["widgetId"] == "control-center");
+    let mut changed = false;
+    items.retain_mut(|item| {
+        if !standalone(item) || item["widgetId"] != "hidden-tray" { return true; }
+        changed = true;
+        if has_center { return false; }
+        item["widgetId"] = serde_json::json!("control-center");
+        item["span"] = serde_json::json!("1x1");
+        has_center = true;
+        true
+    });
+    changed
+}
 
 // Consolidate only standalone tiles. Keep custom collections and their members intact.
 const CONTROL_MIGRATION: &str = "layout_control_center_v1";
@@ -909,12 +960,7 @@ fn consolidate_controls(items: &mut Vec<Value>) -> bool {
     true
 }
 
-/// Widgets repositioned once (kv flag, widget, put just before this widget).
-const LAYOUT_MOVES: &[(&str, &str, &str)] = &[
-    // The hidden-icons chevron sits directly left of the clock / date tile.
-    ("layout_move_hidden_tray_by_clock", "hidden-tray", "clock"),
-];
-
+#[cfg(test)]
 /// Move `widget_id` directly before `anchor` when both are present; true when the layout changed.
 pub fn move_widget_before(layout: &mut Vec<Value>, widget_id: &str, anchor: &str) -> bool {
     let pos = |l: &Vec<Value>, id: &str| l.iter().position(|i| i.get("widgetId").and_then(|w| w.as_str()) == Some(id));
@@ -939,6 +985,7 @@ pub fn drop_retired(layout: &mut Vec<Value>) -> bool {
     layout.len() != before
 }
 
+#[cfg(test)]
 /// Insert `widget_id` before the first `anchors` widget present (or at the end) unless the layout
 /// already has it.
 pub fn add_widget_once(layout: &mut Vec<Value>, widget_id: &str, span: &str, anchors: &[&str]) -> bool {
@@ -964,18 +1011,9 @@ pub fn get_layout(state: State<'_, AppState>) -> Option<Value> {
         if migrate {
             changed |= consolidate_controls(items);
         }
-        for (flag, widget, span, anchors) in LAYOUT_MIGRATIONS {
-            if state.db.kv_get(flag).is_none() {
-                changed |= add_widget_once(items, widget, span, anchors);
-                let _ = state.db.kv_set(flag, "1");
-            }
-        }
-        for (flag, widget, anchor) in LAYOUT_MOVES {
-            if state.db.kv_get(flag).is_none() {
-                changed |= move_widget_before(items, widget, anchor);
-                let _ = state.db.kv_set(flag, "1");
-            }
-        }
+        let migrate_tray = state.db.kv_get(TRAY_MIGRATION).is_none()
+            && !state.settings.read().disabled_modules.iter().any(|id| id == "control-center");
+        if migrate_tray { changed |= integrate_tray(items); }
         if changed {
             if let Ok(json) = serde_json::to_string(&layout) {
                 if state.db.kv_set("layout", &json).is_err() {
@@ -983,6 +1021,7 @@ pub fn get_layout(state: State<'_, AppState>) -> Option<Value> {
                 }
             }
         }
+        if migrate_tray { let _ = state.db.kv_set(TRAY_MIGRATION, "1"); }
         if migrate {
             let _ = state.db.kv_set(CONTROL_MIGRATION, "1");
         }
@@ -1047,6 +1086,20 @@ pub fn clear_done_todos(state: State<'_, AppState>, list: String) -> Result<Vec<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tray_moves_once_without_losing_grouped_icons() {
+        let mut items = vec![serde_json::json!({"widgetId":"hidden-tray","instanceId":"first"}),
+            serde_json::json!({"widgetId":"hidden-tray","groupId":"saved"})];
+        assert!(integrate_tray(&mut items));
+        assert_eq!(items[0]["widgetId"], "control-center");
+        assert_eq!(items[0]["instanceId"], "first");
+        items.push(serde_json::json!({"widgetId":"hidden-tray"}));
+        assert!(integrate_tray(&mut items));
+        assert_eq!(items.len(), 2);
+        assert_eq!(items[1]["groupId"], "saved");
+        assert!(!integrate_tray(&mut items));
+    }
 
     #[test]
     fn control_center_keeps_groups_order_and_later_additions() {

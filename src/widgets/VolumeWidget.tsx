@@ -297,7 +297,8 @@ export function VolumeWidget({ span, preview: previewProp, inline = false }: Wid
     stepMaster(step);
   };
 
-  const [apps, setApps, appsError] = useAppSessions((open || inline) && state.available && !preview);
+  const [expanded, setExpanded] = useState(false);
+  const [apps, setApps, appsError] = useAppSessions((open || (inline && expanded)) && state.available && !preview);
   const onAppError = useCallback((e: string) => setError(e), []);
 
   const setVolume = (v: number) => {
@@ -354,6 +355,11 @@ export function VolumeWidget({ span, preview: previewProp, inline = false }: Wid
             />
             <span className="w-10 shrink-0 text-end font-semibold tabular-nums">{state.muted && pending === null ? "0%" : `${shown}%`}</span>
           </div>
+          {inline && <button className="lb-row rounded-lg border-none bg-transparent py-1 text-start text-xs lb-muted"
+            aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>
+            {expanded ? "▾" : "▸"} {t("volume.output")} · {t("volume.apps")}
+          </button>}
+          {(!inline || expanded) && <>
           <div className="flex flex-col gap-1">
             <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
               {t("volume.output")}
@@ -388,6 +394,7 @@ export function VolumeWidget({ span, preview: previewProp, inline = false }: Wid
               <AppVolumeRow key={app.pid} app={app} onChanged={setApps} onError={onAppError} />
             ))}
           </div>
+          </>}
           {(error ?? appsError) && (
             <div className="truncate" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error ?? appsError ?? ""}>
               {error ?? appsError}

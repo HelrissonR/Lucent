@@ -444,7 +444,7 @@ function AppButton(props: {
   );
 }
 
-export function PinnedRunningApps({ preview: previewProp, groupId, availableGroupIds, runningHost }: WidgetProps & { groupId?: string }) {
+export function PinnedRunningApps({ preview: previewProp, groupId, availableGroupIds, runningHost, hideOpenPins }: WidgetProps & { groupId?: string }) {
   const preview = usePreview() || Boolean(previewProp);
   const edgeVertical = useHub((s) => s.position === "left" || s.position === "right");
   const vertical = !groupId && edgeVertical;
@@ -505,7 +505,7 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
   const canonical = orderApps(apps, settings?.appOrder ?? []);
   const shown = preview || groupId ? scoped : orderApps(scoped, [], settings?.appsMax ?? 0);
   const pins = split
-    ? orderApps(canonical.filter(a => a.pinnedPath !== null && scoped.includes(a)), [], settings?.appsMax ?? 0)
+    ? orderApps(canonical.filter(a => a.pinnedPath !== null && (!hideOpenPins || !a.windows.length) && scoped.includes(a)), [], settings?.appsMax ?? 0)
     : shown.filter(a => !a.windows.length);
   const running = (split ? canonical : shown).filter(a => a.windows.length > 0);
 
@@ -723,14 +723,14 @@ export function PinnedRunningApps({ preview: previewProp, groupId, availableGrou
         .finally(() => (pending = false));
     };
     load();
-    const timer = window.setInterval(load, 1500);
+    const timer = window.setInterval(load, settings?.ecoMode ? 4000 : 1500);
     const off = subscribe("apps:foreground", () => window.setTimeout(load, 60));
     return () => {
       alive = false;
       window.clearInterval(timer);
       off();
     };
-  }, [preview, reloadKey, slidAway]);
+  }, [preview, reloadKey, slidAway, settings?.ecoMode]);
 
   return (
     <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>

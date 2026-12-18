@@ -264,7 +264,7 @@ fn disk() -> (f64, f64) {
     (free as f64 / gb, total as f64 / gb)
 }
 
-fn battery() -> (bool, Option<u8>, bool) {
+pub(crate) fn battery() -> (bool, Option<u8>, bool) {
     let mut status = SYSTEM_POWER_STATUS::default();
     if unsafe { GetSystemPowerStatus(&mut status) }.is_err() {
         return (false, None, false);

@@ -50,6 +50,11 @@ export const isExtraDock = new URLSearchParams(window.location.search).has("extr
 export type HitRect = [number, number, number, number];
 
 export const ipc = {
+  wallpaperSample: () => invoke<ArrayBuffer>("wallpaper_sample"),
+  powerStatus: () => invoke<[boolean,number|null,boolean]>("power_status"),
+  deviceActivity: () => invoke<[boolean,number,number]>("device_activity"),
+  recentAlerts: (clear: boolean) => invoke<{title: string; time: number}[]>("recent_alerts", {clear}),
+  controlBackup: (restore: boolean, prefs: unknown) => invoke<unknown>("control_backup", {restore, prefs}),
   getSettings: () => invoke<Settings>("get_settings"),
   updateSettings: (settings: Settings) => invoke<Settings>("update_settings", { settings }),
   getDockLayout: () => invoke<DockLayout>("get_dock_layout"),
@@ -277,6 +282,8 @@ export interface AppEvents {
   "brightness:changed": number;
   /** The launcher index changed (app installed / removed); payload = app count. */
   "apps-index-updated": number;
+  "alerts:changed": null;
+  "island:timer": string;
   "toast:push": ToastSpec;
   "settings:navigate": string;
   "news:headline": { instanceId: string; title: string };

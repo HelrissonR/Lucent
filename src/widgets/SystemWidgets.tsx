@@ -4,7 +4,7 @@
 // load, the apps using the most memory, VRAM and every fixed drive.
 
 import {
-  ArrowLeft, ChevronRight, SlidersHorizontal, X,
+  ArrowLeft, ChevronRight, SlidersHorizontal, X, Settings2, Leaf, Settings as Cog,
   ArrowDown,
   ArrowUp,
   BatteryCharging,
@@ -27,6 +27,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { BrightnessWidget } from "./BrightnessWidget";
+import { HiddenTrayButton } from "./HiddenTrayButton";
+import { Alerts, ControlTools } from "./ControlTools";
+import { useControlPrefs, type Section } from "../lib/controlPrefs";
 import { VolumeWidget } from "./VolumeWidget";
 import { BluetoothView, WifiView } from "../components/SystemMenu";
 import { Popover, ProgressBar, Sparkline, StableValue, WidgetCard, usageColor } from "../components/ui";
@@ -120,7 +124,7 @@ export function ControlCenterWidget(props: WidgetProps) {
   const preview = usePreview();
   const [failed, setFailed] = useState(false);
   const title = t("widget.control-center.name");
-  return <WidgetCard span={props.span} title={failed ? t("news.panelFailed") : title}
+  return <WidgetCard fit="icon" className="justify-center" span={props.span} title={failed ? t("news.panelFailed") : title}
     onClick={() => !preview && !props.preview && void ipc.openWindow("controls").catch(() => setFailed(true))}>
     <SlidersHorizontal size={18} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
     {props.span !== "1x1" && <span className="truncate font-semibold">{title}</span>}
@@ -130,6 +134,7 @@ export function ControlCenterWidget(props: WidgetProps) {
 const close = () => void ipc.closeWindow("controls");
 
 export function ControlSidebar() {
+  const prefs = useControlPrefs();
   const settings = useSettings();
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
@@ -139,18 +144,19 @@ export function ControlSidebar() {
   useEffect(() => {
     if (settings?.disabledModules?.includes("control-center")) close();
   }, [settings?.disabledModules]);
-  return <main className="lb-news-surface lb-thin-scroll h-screen w-screen overflow-y-auto p-4"
-    style={{ color: "var(--lb-text)" }} data-testid="control-center">
+  return <main className="lb-news-surface lb-thin-scroll h-screen w-screen overflow-y-auto overflow-x-hidden p-4"
+    style={{ color: "var(--lb-text)", ["--news-opacity" as string]: prefs.opacity + "%" }} data-testid="control-center">
     <ControlPanel />
   </main>;
 }
 
 function ControlPanel() {
-  const { t } = useI18n();
+  const prefs = useControlPrefs();
+  const { t, lang } = useI18n();
   const history = useTelemetry();
   const { last, state, busy, toggle } = useRadios();
   const settings = useSettings();
-  const [page, setPage] = useState<"home" | "wifi" | "bluetooth" | "monitor">("home");
+  const [page, setPage] = useState<"home" | "wifi" | "bluetooth" | "monitor" | "tools">("home");
   const back = () => setPage("home");
   const enabled = (id: string) => !settings?.disabledModules?.includes(id);
   const radios = enabled("quick-toggles");
@@ -167,14 +173,8 @@ function ControlPanel() {
       openPage={uri => { close(); void ipc.openTarget(uri).catch(() => undefined); }} />;
   }
 
-  return <div className="flex flex-col gap-3">
-    <div className="flex items-center gap-2">
-      {page !== "home" && <button className="lb-icon-btn h-7 w-7" aria-label={t("setup.back")} onClick={back}><ArrowLeft size={16} /></button>}
-      <strong className="flex-1">{t("widget.control-center.name")}</strong>
-      <button className="lb-icon-btn h-7 w-7" aria-label={t("common.close")} onClick={close}><X size={16} /></button>
-    </div>
-    {page === "monitor" && monitor ? <SystemMonitorPanel history={history} open /> : <>
-      {radios && <div className="grid grid-cols-2 gap-2">
+  const blocks: Record<Section, ReactNode> = {
+    radios: radios && <div className="grid grid-cols-2 gap-2">
         {(["wifi", "bluetooth"] as const).map(key => {
           const Icon = key === "wifi" ? Wifi : Bluetooth;
           const label = t(`toggle.${key}`);
@@ -187,11 +187,12 @@ function ControlPanel() {
         })}
         <div className="col-span-2 flex h-11 gap-2">
           <TogglePill icon={RadioTower} label={t("toggle.hotspot")} on={state("hotspot")} busy={busy !== null} showLabel onClick={() => void toggle("hotspot")} />
+          <TogglePill icon={Leaf} label={lang === "pt" ? "Economia" : "Eco"} on={settings?.ecoMode ?? false} busy={!settings} showLabel onClick={() => void patchSettings(s => ({ ...s, ecoMode: !s.ecoMode }))} />
           <TogglePill icon={Moon} label={t("toggle.focus")} on={settings?.doNotDisturb ?? false} busy={false} showLabel
             onClick={() => void patchSettings(s => ({ ...s, doNotDisturb: !s.doNotDisturb }))} />
         </div>
-      </div>}
-      <div className="flex gap-2">
+      </div>,
+    status: (enabled("network") || enabled("battery")) && <div className="flex gap-2">
         {enabled("network") && <div className={tile + " flex-1"} style={surface}>
           <div className="min-w-0 flex-1"><strong>{t("metric.network")}</strong>
             <div className="lb-muted truncate text-xs" title={network?.text}>{network?.text}</div>
@@ -202,13 +203,28 @@ function ControlPanel() {
           <Battery size={19} style={{ color: "var(--lb-green)" }} />
           <div><div className="lb-muted text-xs">{t("metric.battery")}</div>{last ? METRICS.battery.format(last, t) : "–"}</div>
         </div>}
-      </div>
-      {monitor && <button className={tile} style={surface} onClick={() => setPage("monitor")}>
+      </div>,
+    monitor: monitor && <button className={tile+" w-full flex-wrap"} style={surface} onClick={() => setPage("monitor")}>
         <Cpu size={18} /><span className="flex-1 font-semibold">{t("monitor.title")}</span>
-        {last && <span className="lb-muted text-xs tabular-nums">CPU {formatPercent(last.cpuPercent)} · RAM {formatPercent(last.ramPercent)}</span>}
+        {last && <span className="lb-muted text-xs tabular-nums">CPU {formatPercent(last.cpuPercent)} · RAM {formatPercent(last.ramPercent)}{last.gpuPercent !== null && ` · GPU ${formatPercent(last.gpuPercent)}`}</span>}
         <ChevronRight size={14} />
-      </button>}
-      {enabled("volume") && <VolumeWidget span="1x1" instance={{ instanceId: "controls-volume", widgetId: "volume", span: "1x1" }} inline />}
+      </button>,
+    audio: enabled("volume") && <VolumeWidget span="1x1" instance={{ instanceId: "controls-volume", widgetId: "volume", span: "1x1" }} inline />,
+    light: enabled("brightness") && <BrightnessWidget inline span="2x1" instance={{ instanceId: "controls-brightness", widgetId: "brightness", span: "2x1" }} />,
+    tray: enabled("hidden-tray") && <HiddenTrayButton inline span="auto" instance={{ instanceId: "controls-tray", widgetId: "hidden-tray", span: "auto" }} />,
+    alerts: <Alerts />,
+  };
+
+  return <div className="flex flex-col gap-3" key={page}>
+    <div className="flex items-center gap-2">
+      {page !== "home" && <button className="lb-icon-btn h-7 w-7" aria-label={t("setup.back")} onClick={back}><ArrowLeft size={16} /></button>}
+      <strong className="flex-1">{t("widget.control-center.name")}</strong>
+      {page === "home" && <button className="lb-icon-btn h-8 w-8" title={lang === "pt" ? "Personalizar" : "Customize"} aria-label={lang === "pt" ? "Personalizar" : "Customize"} onClick={() => setPage("tools")}><Settings2 size={17}/></button>}
+      <button className="lb-icon-btn h-8 w-8" title={t("settings.title")} aria-label={t("settings.title")} onClick={() => { void ipc.openWindow("settings"); close(); }}><Cog size={17}/></button>
+      <button className="lb-icon-btn h-7 w-7" aria-label={t("common.close")} onClick={close}><X size={16} /></button>
+    </div>
+    {page === "tools" ? <ControlTools /> : page === "monitor" && monitor ? <SystemMonitorPanel history={history} open /> : <>
+      {prefs.order.map(id => blocks[id] && <div key={id} data-control={id} className="lb-control-block">{blocks[id]}</div>)}
     </>}
   </div>;
 }

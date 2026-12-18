@@ -122,7 +122,7 @@ const CAPABILITIES: Record<string, Capability[]> = {
   stripe: NET, polar: NET, dodo: NET, datafast: NET,
   gmail: NET, x: NET, youtube: NET, instagram: NET, tiktok: NET,
   github: NET, leetcode: NET, "api-counter": NET,
-  "control-center": ["system:network", "system:devices", "system:audio", "system:power"],
+  "control-center": ["system:windows", "system:display", "system:network", "system:devices", "system:audio", "system:power"],
   "quick-toggles": ["system:network", "system:devices"],
   network: ["system:network"],
   mic: ["system:audio", "system:devices"],
@@ -180,7 +180,7 @@ const BASE_WIDGETS: Omit<WidgetDefinition, "capabilities">[] = [
   { id: "leetcode", name: "LeetCode", description: "Problems solved and daily streak", category: "Developer", sizes: S12, defaultSize: "2x1", icon: Code, keywords: ["algorithms", "streak"], providerId: "leetcode", component: LeetcodeWidget },
   { id: "api-counter", name: "API Counter", description: "Any JSON endpoint metric", category: "Developer", sizes: S12, defaultSize: "1x1", icon: Activity, keywords: ["webhook", "metric", "json"], providerId: "api_counter", component: ApiCounterWidget },
 
-  { id: "control-center", name: "Control Center", description: "Wi-Fi, Bluetooth, volume, network, battery and system monitor", category: "System", sizes: S12, defaultSize: "1x1", icon: SlidersHorizontal, keywords: ["wifi", "bluetooth", "volume", "rede", "bateria", "cpu", "ram", "monitor"], component: ControlCenterWidget },
+  { id: "control-center", name: "Control Center", description: "Wi-Fi, Bluetooth, volume, network, battery and system monitor", category: "System", sizes: S12, defaultSize: "1x1", icon: SlidersHorizontal, keywords: ["tray", "bandeja", "brilho", "wifi", "bluetooth", "volume", "rede", "bateria", "cpu", "ram", "monitor"], component: ControlCenterWidget },
   { id: "quick-toggles", name: "Quick Toggles", description: "Wi-Fi, Bluetooth, Hotspot and Focus", category: "System", sizes: S23, defaultSize: "2x1", icon: ToggleRight, keywords: ["wifi", "bluetooth", "hotspot", "dnd", "radio"], component: QuickTogglesWidget },
   { id: "cpu", name: "CPU", description: "Processor load sparkline", category: "System", sizes: S123, defaultSize: "1x1", icon: Cpu, keywords: ["processor", "load"], component: CpuWidget },
   { id: "ram", name: "Memory", description: "RAM in use", category: "System", sizes: S123, defaultSize: "1x1", icon: MemoryStick, keywords: ["ram", "memory"], component: RamWidget },
@@ -261,7 +261,6 @@ export const DEFAULT_LAYOUT: LayoutItem[] = [
   { instanceId: "calendar-default", widgetId: "calendar", span: "2x1" },
   { instanceId: "weather-default", widgetId: "weather", span: "2x1" },
   { instanceId: "control-center-default", widgetId: "control-center", span: "1x1" },
-  { instanceId: "hidden-tray-default", widgetId: "hidden-tray", span: "auto" },
   { instanceId: "clock-default", widgetId: "clock", span: "1x1" },
 ];
 

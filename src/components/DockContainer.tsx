@@ -33,6 +33,7 @@ import { createPortal } from "react-dom";
 import { getHub, useHub } from "../engine/DataHub";
 import { APP_ICON_THEMES, GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, concentric, frostPreset } from "../engine/ThemeEngine";
 import { LANGUAGES, useI18n } from "../i18n";
+import { useControlPrefs, useDayTheme } from "../lib/controlPrefs";
 import { pushDragCapture, useHitRegion } from "../lib/hitRegions";
 import { GLASS_BULGE, MAG_HEADROOM, attachMagnifier } from "../lib/magnify";
 import { patchSettings, useSettings } from "../lib/hooks";
@@ -164,6 +165,7 @@ export function DockContainer() {
   const [menu, setMenu] = useState<{ x: number; y: number; instanceId: string | null } | null>(null);
   const [glassActive, setGlassActive] = useState(false);
 
+  const controlPrefs = useControlPrefs();
   const [runningHost, setRunningHost] = useState<HTMLDivElement | null>(null);
   const runningRef = useRef<HTMLDivElement>(null);
   const attachRunning = useCallback((node: HTMLDivElement | null) => { runningRef.current = node; setRunningHost(node); }, []);
@@ -219,6 +221,30 @@ export function DockContainer() {
     [],
   );
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [railExtent, setRailExtent] = useState<number>();
+  // Observe intrinsic section dimensions, never the animated outer box.
+  useEffect(() => {
+    if (!runningHost) return;
+    const measure = () => {
+      const css = getComputedStyle(runningHost);
+      const padding = vertical
+        ? parseFloat(css.paddingTop) + parseFloat(css.paddingBottom)
+        : parseFloat(css.paddingLeft) + parseFloat(css.paddingRight);
+      const lengths = Array.from(runningHost.children, el => el instanceof HTMLElement
+        ? (vertical ? el.offsetHeight : el.offsetWidth) : 0);
+      setRailExtent(lengths.length ? dockContentExtent(lengths, 0, 2, padding) : undefined);
+    };
+    const resize = new ResizeObserver(measure);
+    const refresh = () => {
+      resize.disconnect();
+      Array.from(runningHost.children).forEach(el => resize.observe(el));
+      measure();
+    };
+    const mutation = new MutationObserver(refresh);
+    mutation.observe(runningHost, {childList:true});
+    refresh();
+    return () => { mutation.disconnect(); resize.disconnect(); };
+  }, [runningHost, vertical, settings?.size]);
   const [contentExtent, setContentExtent] = useState<number>();
   useEffect(() => {
     const pill = pillRef.current;
@@ -262,7 +288,8 @@ export function DockContainer() {
   useHitRegion(pillRef, !fullscreen);
   useHitRegion(headroomRef, !fullscreen && magnifying);
 
-  const theme = THEMES[settings?.theme ?? "liquid-glass"] ?? THEMES["liquid-glass"];
+  const dayTheme = useDayTheme(controlPrefs.night);
+  const theme = THEMES[dayTheme ?? settings?.theme ?? "liquid-glass"] ?? THEMES["liquid-glass"];
   const size = SIZES[settings?.size ?? "medium"];
   // Mode Clear: no bar surface (and no glass capture), every widget floats in its own capsule.
   const clear = settings?.clearMode ?? false;
@@ -742,16 +769,20 @@ export function DockContainer() {
     backdropFilter: theme.usesGlassShader ? "none" : undefined,
   };
 
+  if (!drag && !hidden && !settings?.ecoMode && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    pillStyle.transition += ", " + (vertical ? "height" : "width") + " 200ms cubic-bezier(.2,.8,.2,1)";
+
   const snapTarget = drag?.kind === "snap" && Math.abs(drag.dy) > 40 ? edgeForScreenY(drag.screenY) : null;
 
   return (
     // Full-window wrapper: never a click target itself (only the pill and its flyouts take the pointer).
     <div
+      data-shadows={controlPrefs.softShadow ? "on" : "off"}
       className="pointer-events-none flex h-full w-full justify-center"
       style={{
         flexDirection: vertical ? "column" : "row",
         alignItems: vertical ? (position === "left" ? "flex-start" : "flex-end") : position === "bottom" ? "flex-end" : "flex-start",
-        gap: 12,
+        gap: controlPrefs.gap,
         paddingBottom: position === "bottom" ? edgeGap : 0,
         paddingTop: position === "top" ? edgeGap : 0,
         paddingLeft: position === "left" ? edgeGap : 0,
@@ -797,7 +828,7 @@ export function DockContainer() {
           style={{ [position]: 0, [INNER_SIDE[position]]: -MAG_HEADROOM }}
         />
         <WindowsButton />
-        <LiveIsland position={position} />
+        {controlPrefs.island && <LiveIsland position={position} />}
         <div ref={magLabelRef} className="lb-mag-label" style={position === "bottom" ? { bottom: `calc(100% + ${MAG_HEADROOM}px)` } : { top: `calc(100% + ${MAG_HEADROOM}px)` }} />
         {/* Vertical headroom inside the horizontal scroller so magnified icons are not clipped. */}
         <div
@@ -831,7 +862,7 @@ export function DockContainer() {
                 style={itemStyle(index, item.instanceId)}
               >
                 <WidgetBoundary span={span}>
-                  <Component instance={item} runningHost={item.widgetId === "apps" ? runningHost : undefined} span={span} onWidgetContextMenu={(instanceId, x, y) => setMenu({ instanceId, x, y })} availableGroupIds={(layout ?? []).filter((entry) => entry.widgetId === "collection" && entry.collectionId).map((entry) => entry.collectionId!)} />
+                  <Component instance={item} hideOpenPins={controlPrefs.hideOpenPins} runningHost={item.widgetId === "apps" ? runningHost : undefined} span={span} onWidgetContextMenu={(instanceId, x, y) => setMenu({ instanceId, x, y })} availableGroupIds={(layout ?? []).filter((entry) => entry.widgetId === "collection" && entry.collectionId).map((entry) => entry.collectionId!)} />
                 </WidgetBoundary>
               </div>
             );
@@ -864,8 +895,8 @@ export function DockContainer() {
         style={{
           ...pillStyle, background: undefined, borderColor: undefined, backdropFilter: undefined,
           justifyContent: "flex-start", flexDirection: vertical ? "column" : "row",
-          width: vertical ? "var(--lb-height)" : "max-content",
-          height: vertical ? "max-content" : "var(--lb-height)",
+          width: vertical ? "var(--lb-height)" : railExtent ?? "max-content",
+          height: vertical ? railExtent ?? "max-content" : "var(--lb-height)",
           maxWidth: vertical ? "100%" : "44%", maxHeight: vertical ? "44%" : "100%",
         }}
         onWheel={e => {

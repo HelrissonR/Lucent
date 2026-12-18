@@ -1,18 +1,14 @@
-// Live island: a small glass pill above (top dock: below) the dock that springs open for a moment when
-// something happens: the playing track changes, a USB drive is plugged in or removed. Volume and
-// brightness keys are left out on purpose: Windows already shows its own overlay for those, and two
-// would compete. Silent while Do Not Disturb is on or the dock is hidden behind a fullscreen app.
-
-import { Music, Usb } from "lucide-react";
+import { useControlPrefs } from "../lib/controlPrefs";
+import { Activity, Music, Usb } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getHub } from "../engine/DataHub";
 import { bus } from "../engine/EventBus";
 import { useI18n } from "../i18n";
-import { ipc, subscribe } from "../lib/ipc";
+import { ipc, isExtraDock, subscribe } from "../lib/ipc";
 import { MAG_HEADROOM } from "../lib/magnify";
 import type { DockPosition } from "../types/lucent";
 
-type IslandEvent = { kind: "media"; title: string; artist: string; thumb: string | null } | { kind: "usb"; label: string; added: boolean };
+type IslandEvent = { kind: "status"; text: string } | { kind: "media"; title: string; artist: string; thumb: string | null } | { kind: "usb"; label: string; added: boolean };
 
 /**
  * Step response of an underdamped spring as a CSS `linear()` easing (Chromium 113+): one ~8 % overshoot,
@@ -37,20 +33,73 @@ const HEIGHT = 36;
 const PAD = 4;
 
 export function LiveIsland({ position }: { position: DockPosition }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const { devices } = useControlPrefs();
   const [event, setEvent] = useState<IslandEvent | null>(null);
   const [shown, setShown] = useState(false);
   const timer = useRef(0);
 
   useEffect(() => {
+    if (position === "left" || position === "right") return;
+    let stopped = false;
     const show = (e: IslandEvent) => {
       const hub = getHub();
-      if (hub.fullscreen || hub.settings?.doNotDisturb) return;
+      if (stopped || hub.fullscreen || hub.settings?.doNotDisturb) return;
       setEvent(e);
       setShown(true);
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(() => setShown(false), SHOW_MS);
     };
+    const status = (text: string) => show({ kind: "status", text });
+    let volume = "";
+    const offAudio = subscribe("audio:state", a => {
+      const value = a.muted ? t("volume.muted") : a.volume + "%";
+      if (a.available && volume && value !== volume) status(t("volume.title") + " · " + value);
+      volume = value;
+    });
+    const offBrightness = subscribe("brightness:changed", p => status(t("widget.brightness.name") + " · " + p + "%"));
+    const offTimer = subscribe("island:timer", status);
+    let low = false;
+    let mic = false;
+    let camera = false;
+    let downloaded = 0;
+    let connected: Set<string> | undefined;
+    let pollTimer = 0;
+    const poll = async () => {
+      const hub = getHub();
+      const detailed = devices && !hub.settings?.ecoMode;
+      if (!hub.fullscreen && !hub.settings?.doNotDisturb && !document.hidden) {
+        const [, power, ac] = await ipc.powerStatus().catch(() => [false,null,true] as const);
+        if (power !== null && power <= 20 && !ac) {
+          if (!low) status(t("metric.battery") + " · " + power + "%");
+          low = true;
+        } else low = false;
+        if (detailed && !stopped) {
+          const [audio, bt, sensors] = await Promise.all([
+            ipc.micState().catch(() => null), ipc.bluetoothDevices().catch(() => null), ipc.deviceActivity().catch(() => null),
+          ]);
+          if (bt) {
+            const live = bt.filter(d => d.connected);
+            const added = live.find(d => connected && !connected.has(d.id));
+            if (added) status("Bluetooth · " + added.name);
+            connected = new Set(live.map(d => d.id));
+          }
+          if (sensors) {
+            const [active, count, bytes] = sensors;
+            if (count && downloaded !== bytes) status("Downloads · " + count + " · " + (bytes/1048576).toFixed(1) + " MB");
+            downloaded = bytes;
+            if (active && !camera) status(lang === "pt" ? "Câmera em uso" : "Camera in use");
+            camera = active;
+          }
+          if (audio) {
+            if (!mic && audio.inUse.length) status(t("widget.mic.name") + " · " + audio.inUse[0]);
+            mic = !!audio.inUse.length;
+          }
+        }
+      }
+      if (!stopped) pollTimer = window.setTimeout(poll, detailed ? 12000 : 60000);
+    };
+    if (!isExtraDock) pollTimer = window.setTimeout(poll, 5000);
     // The first media state and drive list only set the baseline.
     let track: string | undefined;
     let drives: string[] | null = null;
@@ -81,11 +130,14 @@ export function LiveIsland({ position }: { position: DockPosition }) {
         .catch(() => undefined);
     });
     return () => {
+      stopped = true;
+      window.clearTimeout(pollTimer);
+      offAudio(); offBrightness(); offTimer();
       offMedia();
       offUsb();
       window.clearTimeout(timer.current);
     };
-  }, []);
+  }, [devices, t, lang, position]);
 
   if (position === "left" || position === "right") return null;
   const width = !event ? HEIGHT : event.kind === "media" ? 300 : 250;
@@ -112,7 +164,9 @@ export function LiveIsland({ position }: { position: DockPosition }) {
           : "width 260ms cubic-bezier(0.4, 0, 1, 1), transform 260ms cubic-bezier(0.4, 0, 1, 1), opacity 220ms ease 60ms",
       }}
     >
-      {event?.kind === "media" ? (
+      {event?.kind === "status" ? (
+        <><Activity className="ms-2 shrink-0" size={16} /><span className="lb-island-text min-w-0 truncate text-xs font-semibold">{event.text}</span></>
+      ) : event?.kind === "media" ? (
         <>
           {event.thumb ? (
             <img src={event.thumb} alt="" className="h-full shrink-0 object-cover" style={{ aspectRatio: "1", borderRadius: HEIGHT / 2 - PAD }} />

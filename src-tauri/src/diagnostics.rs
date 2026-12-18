@@ -338,7 +338,7 @@ pub fn save(report: &str) -> Result<String, String> {
     Ok(shown)
 }
 
-fn dirs_downloads() -> Option<std::path::PathBuf> {
+pub(crate) fn dirs_downloads() -> Option<std::path::PathBuf> {
     use windows::Win32::System::Com::CoTaskMemFree;
     use windows::Win32::UI::Shell::{FOLDERID_Downloads, KF_FLAG_DEFAULT, SHGetKnownFolderPath};
     unsafe {

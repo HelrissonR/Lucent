@@ -1,3 +1,4 @@
+mod activity;
 mod app_icon;
 mod board;
 mod commands;
@@ -125,7 +126,13 @@ pub fn refresh_tray_language(app: &AppHandle, language: &str) {
 }
 
 /// Disk scans, UI Automation and remote refreshes should not compete with first layout.
+pub fn safe_mode() -> bool {
+    static SAFE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SAFE.get_or_init(|| std::env::args_os().any(|arg| arg == "--safe-mode"))
+}
+
 fn start_background(app: &AppHandle) {
+    if safe_mode() { return; }
     static START: std::sync::Once = std::sync::Once::new();
     START.call_once(|| {
         win32::app_search::start_watcher();
@@ -178,8 +185,13 @@ pub fn run() {
         .expect("build the async runtime");
     tauri::async_runtime::set(runtime.handle().clone());
 
-    let db = Db::open().expect(r"open %APPDATA%\lucent\lucent.db");
-    let settings = Settings::load(&db);
+    let db = if safe_mode() { Db::temporary() } else { Db::open() }.expect("open Lucent database");
+    let settings = if safe_mode() {
+        let _ = db.kv_set("layout", r#"[{"widgetId":"control-center","instanceId":"safe-controls","span":"1x1"},{"widgetId":"clock","instanceId":"safe-clock","span":"1x1"}]"#);
+        Settings { taskbar_mode: "native".into(), eco_mode: true, launch_at_login: false, has_completed_setup: true,
+            dock_all_monitors: false, auto_hide_dock: false, macos_window_animation: false, glass_bulge: false,
+            language: "pt".into(), ..Default::default() }
+    } else { Settings::load(&db) };
     diagnostics::startup_phase("settings");
     // Autostart follows the setting (on for a fresh install) and is re-pointed at this exe on every
     // start, so a moved or renamed copy (lucent.exe -> Lucent.exe) keeps launching with Windows.
@@ -205,6 +217,11 @@ pub fn run() {
             responder.respond(graphics::capture_response(panel, dock));
         })
         .invoke_handler(tauri::generate_handler![
+            activity::wallpaper_sample,
+            activity::power_status,
+            activity::device_activity,
+            commands::recent_alerts,
+            commands::control_backup,
             commands::get_settings,
             commands::update_settings,
             commands::get_dock_layout,

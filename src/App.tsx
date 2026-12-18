@@ -9,7 +9,8 @@ import { applyTheme } from "./engine/ThemeEngine";
 import { I18nProvider, normalizeLang } from "./i18n";
 import { isMiniPlayerDetached, MiniPlayer } from "./widgets/MediaController";
 import { useSettings } from "./lib/hooks";
-import { broadcast, ipc, subscribe } from "./lib/ipc";
+import { useControlPrefs, useDayTheme } from "./lib/controlPrefs";
+import { broadcast, ipc, isExtraDock, subscribe } from "./lib/ipc";
 import { installTooltips } from "./lib/tooltips";
 import { installActivityTrail, installErrorReporter } from "./lib/reportErrors";
 
@@ -38,16 +39,23 @@ export function currentWindow(): WindowKind {
 }
 
 function useThemeSync(): void {
+  const prefs = useControlPrefs();
+  const dayTheme = useDayTheme(prefs.night);
   const settings = useSettings();
   useEffect(() => {
-    if (settings) applyTheme(settings.theme, settings.size, settings.accent);
+    if (settings) applyTheme(dayTheme ?? settings.theme, settings.size, prefs.accent ? "AccentColor" : settings.accent);
     // « Mode économie »: CSS holds looping decorations still (index.css `html[data-eco]`).
     if (settings) document.documentElement.dataset.eco = String(settings.ecoMode);
-  }, [settings]);
+  }, [settings, dayTheme, prefs.accent]);
 }
 
 function DockWindow() {
   const settings = useSettings();
+  useEffect(() => {
+    if (!settings?.autoUpdate || isExtraDock) return;
+    const timer = window.setTimeout(() => void ipc.checkForUpdate().catch(() => undefined), 90_000);
+    return () => window.clearTimeout(timer);
+  }, [settings?.autoUpdate]);
   // First launch: the Setup Wizard opens once settings say it was never finished.
   const needsSetup = settings?.hasCompletedSetup === false;
   // « CSS personnalisé » (#15): the user's own rules, after every built-in style so they win at equal specificity.

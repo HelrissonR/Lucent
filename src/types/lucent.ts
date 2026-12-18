@@ -112,6 +112,8 @@ export interface Settings {
   glassAllMonitors: boolean;
   /** « Masquer automatiquement le dock »: slides away when the cursor leaves, back at the screen edge. */
   autoHideDock: boolean;
+  smartHide?: boolean;
+  autoUpdate?: boolean;
   /** macOS genie when a dock window minimizes / restores; off = Windows' own animation. */
   macosWindowAnimation: boolean;
   windowAnimationStyle: WindowAnimationStyle;
@@ -278,6 +280,7 @@ export interface WidgetProps {
   span: Span;
   preview?: boolean;
   availableGroupIds?: string[];
+  hideOpenPins?: boolean;
   runningHost?: HTMLElement | null;
   inCollection?: boolean;
   onWidgetContextMenu?: (instanceId: string, x: number, y: number) => void;

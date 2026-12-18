@@ -2020,3 +2020,24 @@ html[data-eco="true"] .lb-frame-preset {
   background:transparent;
 }
 .lb-running-dock [data-app-id][data-active="true"] { background:var(--lb-track); }
+
+[data-shadows="off"] > .lb-pill { box-shadow:none !important; }
+.lb-control-block:is([data-control="audio"],[data-control="light"],[data-control="tray"],[data-control="alerts"]) {
+  background:color-mix(in srgb,var(--lb-track) 65%,transparent);
+  border-radius:16px;
+  padding:12px;
+}
+.lb-tools h3 { font-size:13px; font-weight:650; }
+.lb-tools button {
+  border:0; border-radius:10px; padding:8px 10px;
+  background:var(--lb-track); color:var(--lb-text);
+}
+.lb-tools button:hover, .lb-tools button[aria-pressed="true"] { background:color-mix(in srgb,var(--lb-accent) 34%,var(--lb-track)); }
+.lb-tools input { accent-color:var(--lb-accent); }
+.lb-tools button:disabled { opacity:.4; }
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-eco="true"]) [data-testid="control-center"] > div { animation:lb-controls-in 180ms ease-out; }
+  html:not([data-eco="true"]) .lb-running-dock [data-app-id] { animation:lb-app-in 180ms ease-out; }
+}
+@keyframes lb-controls-in { from { opacity:0; translate:0 8px; } }
+@keyframes lb-app-in { from { opacity:0; scale:.84; } }

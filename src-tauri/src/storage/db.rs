@@ -203,6 +203,12 @@ fn now_ts() -> i64 {
 }
 
 impl Db {
+    pub fn temporary() -> rusqlite::Result<Db> {
+        let conn = Connection::open_in_memory()?;
+        conn.execute_batch(SCHEMA)?;
+        Ok(Db { conn: Mutex::new(conn) })
+    }
+
     pub fn open() -> rusqlite::Result<Db> {
         let dir = data_dir();
         let _ = std::fs::create_dir_all(&dir);
