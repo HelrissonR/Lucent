@@ -20,6 +20,10 @@ import {
   Zap,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { OrganizationPanel } from "./OrganizationPanel";
+import { dockContentExtent } from "../lib/dockExtent";
+import { reorderVisible } from "../lib/dockApps";
+import { groupsOf } from "../lib/organization";
 import { ContextMenu, type MenuItem } from "./ContextMenu";
 import { LiquidGlassCanvas } from "./LiquidGlassCanvas";
 import { WindowsButton } from "./SystemMenu";
@@ -29,10 +33,11 @@ import { createPortal } from "react-dom";
 import { getHub, useHub } from "../engine/DataHub";
 import { APP_ICON_THEMES, GLASS_TINTS, SIZE_ORDER, SIZES, THEMES, THEME_ORDER, concentric, frostPreset } from "../engine/ThemeEngine";
 import { LANGUAGES, useI18n } from "../i18n";
+import { useControlPrefs, useDayTheme } from "../lib/controlPrefs";
 import { pushDragCapture, useHitRegion } from "../lib/hitRegions";
 import { GLASS_BULGE, MAG_HEADROOM, attachMagnifier } from "../lib/magnify";
 import { patchSettings, useSettings } from "../lib/hooks";
-import { broadcast, ipc, isExtraDock, subscribe, type HitRect } from "../lib/ipc";
+import { broadcast, ipc, isExtraDock, subscribe, acquireWinKey, type HitRect } from "../lib/ipc";
 import { setMiniPlayerSpot } from "../widgets/MediaController";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { clamp } from "../lib/format";
@@ -47,6 +52,7 @@ const SPRING = "transform 280ms cubic-bezier(0.2, 0.9, 0.3, 1.15)";
 type Drag =
   | {
       kind: "reorder";
+      ids: string[];
       id: string;
       from: number;
       to: number;
@@ -137,20 +143,46 @@ export function DockContainer() {
   const fullscreen = useHub((s) => s.fullscreen);
   // « Distance du bord »: the backend sized the window with this margin (`dock:layout`), the setting until it says.
   // « Pleine largeur »: a top / bottom bar across the whole edge, flush with it, square corners (like the taskbar).
-  const full = !vertical && (settings?.fullWidth ?? false);
+  const full = !vertical && (settings?.fullWidth ?? false) && settings?.dockAutoFit === false;
   const edgeGap = useHub((s) => s.dockLayout?.edgeMargin) ?? (full ? 0 : settings?.dockOffset ?? 10);
   const [layout, setLayout] = useState<LayoutItem[] | null>(null);
+  // Report after the real layout commits, never from the empty Suspense fallback.
+  const ready = useRef(false);
+  useEffect(() => {
+    if (!ready.current && layout && settings) {
+      ready.current = true;
+      void ipc.overlayReady().catch(() => { ready.current = false; });
+    }
+  }, [layout, settings]);
+  const [organize, setOrganize] = useState(false);
+  useEffect(() => {
+    const show = () => setOrganize(true);
+    window.addEventListener("lucent:organize", show);
+    return () => window.removeEventListener("lucent:organize", show);
+  }, []);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [instant, setInstant] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number; instanceId: string | null } | null>(null);
   const [glassActive, setGlassActive] = useState(false);
 
+  const controlPrefs = useControlPrefs();
+  const [runningHost, setRunningHost] = useState<HTMLDivElement | null>(null);
+  const runningRef = useRef<HTMLDivElement>(null);
+  const attachRunning = useCallback((node: HTMLDivElement | null) => { runningRef.current = node; setRunningHost(node); }, []);
   const pillRef = useRef<HTMLDivElement | null>(null);
 
   // Alt+Space on a dock with no Search widget shown: the search opens as a palette over the bar.
   const [searchPalette, setSearchPalette] = useState(false);
   const hasSearch = useRef(false);
-  hasSearch.current = !!layout?.some((i) => i.widgetId === "search") && !settings?.disabledModules?.includes("search");
+  const reachableGroups = settings?.disabledModules?.includes("collection") ? [] : groupsOf(settings?.dockGroups).filter((g) => layout?.some((item) => item.widgetId === "collection" && item.collectionId === g.id)).map((g) => g.id);
+  hasSearch.current = !!layout?.some((i) => i.widgetId === "search" && !reachableGroups.includes(i.groupId ?? "")) && !settings?.disabledModules?.includes("search");
+  const groupedSearch = !!layout?.some((i) => i.widgetId === "search" && reachableGroups.includes(i.groupId ?? "")) && !hasSearch.current && !settings?.disabledModules?.includes("search");
+  useEffect(() => {
+    if (isExtraDock || !groupedSearch || !settings?.winKeySearch || settings.winKeyMenu) return;
+    const release = acquireWinKey();
+    const off = subscribe("winkey:press", () => setSearchPalette(true));
+    return () => { off(); release(); };
+  }, [groupedSearch, settings?.winKeySearch, settings?.winKeyMenu]);
   useEffect(
     () =>
       subscribe("search:summon", (label) => {
@@ -189,6 +221,59 @@ export function DockContainer() {
     [],
   );
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [railExtent, setRailExtent] = useState<number>();
+  // Observe intrinsic section dimensions, never the animated outer box.
+  useEffect(() => {
+    if (!runningHost) return;
+    const measure = () => {
+      const css = getComputedStyle(runningHost);
+      const padding = vertical
+        ? parseFloat(css.paddingTop) + parseFloat(css.paddingBottom)
+        : parseFloat(css.paddingLeft) + parseFloat(css.paddingRight);
+      const lengths = Array.from(runningHost.children, el => el instanceof HTMLElement
+        ? (vertical ? el.offsetHeight : el.offsetWidth) : 0);
+      setRailExtent(lengths.length ? dockContentExtent(lengths, 0, 2, padding) : undefined);
+    };
+    const resize = new ResizeObserver(measure);
+    const refresh = () => {
+      resize.disconnect();
+      Array.from(runningHost.children).forEach(el => resize.observe(el));
+      measure();
+    };
+    const mutation = new MutationObserver(refresh);
+    mutation.observe(runningHost, {childList:true});
+    refresh();
+    return () => { mutation.disconnect(); resize.disconnect(); };
+  }, [runningHost, vertical, settings?.size]);
+  const [contentExtent, setContentExtent] = useState<number>();
+  useEffect(() => {
+    const pill = pillRef.current;
+    const strip = scrollRef.current;
+    if (!pill || !strip) return;
+    let frame = 0;
+    const extent = (el: HTMLElement) => vertical ? el.offsetHeight : el.offsetWidth;
+    const margins = (el: HTMLElement) => { const css = getComputedStyle(el); return vertical ? (parseFloat(css.marginTop) || 0) + (parseFloat(css.marginBottom) || 0) : (parseFloat(css.marginLeft) || 0) + (parseFloat(css.marginRight) || 0); };
+    const update = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const css = getComputedStyle(pill);
+        const stripCss = getComputedStyle(strip);
+        const gap = parseFloat(vertical ? stripCss.rowGap : stripCss.columnGap) || 0;
+        const items = Array.from(strip.children).filter((el): el is HTMLElement => el instanceof HTMLElement).map((el) => extent(el) + margins(el));
+        const chrome = Array.from(pill.children).filter((el): el is HTMLElement => el instanceof HTMLElement && el !== strip && !["absolute", "fixed"].includes(getComputedStyle(el).position) && getComputedStyle(el).display !== "none").reduce((total, el) => total + extent(el) + margins(el), 0);
+        const padding = vertical ? parseFloat(css.paddingTop) + parseFloat(css.paddingBottom) + parseFloat(css.borderTopWidth) + parseFloat(css.borderBottomWidth) : parseFloat(css.paddingLeft) + parseFloat(css.paddingRight) + parseFloat(css.borderLeftWidth) + parseFloat(css.borderRightWidth);
+        const next = dockContentExtent(items, gap, chrome, padding);
+        setContentExtent((previous) => previous === next ? previous : next);
+      });
+    };
+    const observer = new ResizeObserver(update);
+    const watch = () => { observer.disconnect(); for (const el of [...pill.children, ...strip.children]) observer.observe(el); update(); };
+    const mutations = new MutationObserver(watch);
+    mutations.observe(strip, { childList: true });
+    watch();
+    window.addEventListener("resize", update);
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); mutations.disconnect(); window.removeEventListener("resize", update); };
+  }, [vertical, full]);
   // Magnification: label pill + a hit region that also covers the headroom while icons are grown.
   const magLabelRef = useRef<HTMLDivElement | null>(null);
   const headroomRef = useRef<HTMLDivElement | null>(null);
@@ -199,10 +284,12 @@ export function DockContainer() {
   const scrollTarget = useRef<number | null>(null);
   const scrollAnim = useRef(0);
 
+  useHitRegion(runningRef, !fullscreen);
   useHitRegion(pillRef, !fullscreen);
   useHitRegion(headroomRef, !fullscreen && magnifying);
 
-  const theme = THEMES[settings?.theme ?? "liquid-glass"] ?? THEMES["liquid-glass"];
+  const dayTheme = useDayTheme(controlPrefs.night);
+  const theme = THEMES[dayTheme ?? settings?.theme ?? "liquid-glass"] ?? THEMES["liquid-glass"];
   const size = SIZES[settings?.size ?? "medium"];
   // Mode Clear: no bar surface (and no glass capture), every widget floats in its own capsule.
   const clear = settings?.clearMode ?? false;
@@ -268,6 +355,16 @@ export function DockContainer() {
     void ipc.saveLayout(next);
   }, []);
 
+  useEffect(() => {
+    const ensure = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (!groupsOf(settings?.dockGroups).some((g) => g.id === id) || layout?.some((item) => item.widgetId === "collection" && item.collectionId === id)) return;
+      persist([...(layout ?? []), { instanceId: `collection-${id}`, widgetId: "collection", collectionId: id, span: "2x1" }]);
+    };
+    window.addEventListener("lucent:ensure-collection", ensure);
+    return () => window.removeEventListener("lucent:ensure-collection", ensure);
+  }, [layout, settings?.dockGroups, persist]);
+
   // ------------------------------------------------------------ liquid glass capture rect
 
   useEffect(() => {
@@ -295,6 +392,7 @@ export function DockContainer() {
     };
     const ro = new ResizeObserver(() => report());
     ro.observe(pill);
+    if (runningRef.current) ro.observe(runningRef.current);
     report();
     pill.addEventListener("transitionend", settled);
     const off = subscribe("dock:layout", () => window.setTimeout(() => report(), 50));
@@ -405,9 +503,11 @@ export function DockContainer() {
       if (tearable && p.itemId) {
         setDrag({ kind: "tear", id: p.itemId, dx, dy, x: e.clientX, y: e.clientY });
       } else if (horizontal && p.itemId) {
-        const rects = layout.map((it) => itemRefs.current.get(it.instanceId)?.getBoundingClientRect() ?? new DOMRect());
-        const from = layout.findIndex((it) => it.instanceId === p.itemId);
-        setDrag({ kind: "reorder", id: p.itemId, from, to: from, dx, rects, settling: false });
+        const visible = layout.filter((it) => itemRefs.current.get(it.instanceId)?.isConnected);
+        const rects = visible.map((it) => itemRefs.current.get(it.instanceId)!.getBoundingClientRect());
+        const from = visible.findIndex((it) => it.instanceId === p.itemId);
+        if (from < 0) { p.release?.(); pending.current = null; return; }
+        setDrag({ kind: "reorder", ids: visible.map((it) => it.instanceId), id: p.itemId, from, to: from, dx, rects, settling: false });
       } else if (vertical) {
         setDrag({ kind: "snap", dy, screenY: e.screenY });
       } else {
@@ -474,9 +574,9 @@ export function DockContainer() {
       const finalLeft = to === from ? rects[from].left : rightward ? rects[to].right - width : rects[to].left;
       setDrag({ ...current, dx: finalLeft - rects[from].left, settling: true });
       window.setTimeout(() => {
-        const next = [...layout];
-        const [moved] = next.splice(from, 1);
-        next.splice(to, 0, moved);
+        const ids = reorderVisible(layout.map((item) => item.instanceId), current.ids, from, to);
+        const byId = new Map(layout.map((item) => [item.instanceId, item]));
+        const next = ids.map((id) => byId.get(id)!);
         setInstant(true);
         setDrag(null);
         if (from !== to) persist(next);
@@ -503,6 +603,7 @@ export function DockContainer() {
       };
     }
     // Neighbours make room toward the dragged item's old slot: leftward in LTR, rightward in RTL.
+    index = drag.ids.indexOf(id);
     const shift = (drag.rects[drag.from].width + size.gap) * (isRtl() ? -1 : 1);
     let offset = 0;
     if (drag.from < drag.to && index > drag.from && index <= drag.to) offset = -shift;
@@ -518,6 +619,14 @@ export function DockContainer() {
     const def = inst ? getWidget(inst.widgetId) : undefined;
     if (inst && def && layout) {
       const name = widgetName(def, i18n);
+      if (inst.widgetId !== "apps") {
+        const collection = inst.widgetId === "collection";
+        items.push({ id: "widget-group", label: t("organization.category"), icon: Layers, submenu: [
+          ...(!collection ? [{ id: "ungrouped", label: t("organization.ungrouped"), checked: !inst.groupId, onSelect: () => persist(layout.map((l) => l.instanceId === inst.instanceId ? { ...l, groupId: undefined } : l)) }] : []),
+          ...groupsOf(settings?.dockGroups).map((g) => ({ id: g.id, label: g.name, checked: (collection ? inst.collectionId : inst.groupId) === g.id, disabled: collection && layout.some((l) => l.instanceId !== inst.instanceId && l.widgetId === "collection" && l.collectionId === g.id), onSelect: () => { const next = layout.map((l) => l.instanceId === inst.instanceId ? { ...l, ...(collection ? { collectionId: g.id } : { groupId: g.id }) } : l); if (!collection && !next.some((l) => l.widgetId === "collection" && l.collectionId === g.id)) next.push({ instanceId: `collection-${g.id}`, widgetId: "collection", collectionId: g.id, span: "2x1" }); persist(next); } })),
+          { id: "manage-groups", label: t("organization.manage"), onSelect: () => setOrganize(true) },
+        ] });
+      }
       if (def.sizes.length > 1) {
         items.push({
           id: "size",
@@ -540,6 +649,7 @@ export function DockContainer() {
       });
     }
     items.push(
+      { id: "organization", label: t("organization.manage"), icon: Layers, onSelect: () => setOrganize(true) },
       { id: "add", label: t("menu.addWidgets"), icon: LayoutGrid, separatorBefore: items.length > 0, onSelect: () => void ipc.openWindow("picker") },
       {
         id: "style",
@@ -629,8 +739,8 @@ export function DockContainer() {
     // Side dock: 25 % thicker than the preset (square tiles and icons grow with it; Large = 72.5 px, inside
     // the backend's 80 px VERTICAL_THICKNESS column).
     ...(vertical && { ["--lb-height" as string]: `${size.height * SIDE_SCALE}px`, ["--lb-icon" as string]: `${Math.round(size.icon * SIDE_SCALE)}px` }),
-    height: vertical ? undefined : "var(--lb-height)",
-    width: vertical ? "var(--lb-height)" : full ? "100%" : undefined,
+    height: vertical ? contentExtent : "var(--lb-height)",
+    width: vertical ? "var(--lb-height)" : full ? "100%" : contentExtent ?? "max-content",
     justifyContent: full ? "center" : undefined,
     padding: vertical ? "var(--lb-padding-x) var(--lb-padding)" : "var(--lb-padding) var(--lb-padding-x)",
     maxWidth: "100%",
@@ -659,15 +769,20 @@ export function DockContainer() {
     backdropFilter: theme.usesGlassShader ? "none" : undefined,
   };
 
+  if (!drag && !hidden && !settings?.ecoMode && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    pillStyle.transition += ", " + (vertical ? "height" : "width") + " 200ms cubic-bezier(.2,.8,.2,1)";
+
   const snapTarget = drag?.kind === "snap" && Math.abs(drag.dy) > 40 ? edgeForScreenY(drag.screenY) : null;
 
   return (
     // Full-window wrapper: never a click target itself (only the pill and its flyouts take the pointer).
     <div
+      data-shadows={controlPrefs.softShadow ? "on" : "off"}
       className="pointer-events-none flex h-full w-full justify-center"
       style={{
-        alignItems: vertical ? "center" : position === "bottom" ? "flex-end" : "flex-start",
-        justifyContent: vertical ? (position === "left" ? "flex-start" : "flex-end") : undefined,
+        flexDirection: vertical ? "column" : "row",
+        alignItems: vertical ? (position === "left" ? "flex-start" : "flex-end") : position === "bottom" ? "flex-end" : "flex-start",
+        gap: controlPrefs.gap,
         paddingBottom: position === "bottom" ? edgeGap : 0,
         paddingTop: position === "top" ? edgeGap : 0,
         paddingLeft: position === "left" ? edgeGap : 0,
@@ -682,7 +797,7 @@ export function DockContainer() {
         data-outline={settings?.barOutline === false ? "off" : undefined}
         data-ambient={ambient.length > 0 ? "on" : "off"}
         data-glass={glass && glassActive ? (solid ? "solid" : "live") : undefined}
-        style={pillStyle}
+        style={{ ...pillStyle, minWidth: 0, minHeight: 0 }}
         onWheel={onWheel}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -713,7 +828,7 @@ export function DockContainer() {
           style={{ [position]: 0, [INNER_SIDE[position]]: -MAG_HEADROOM }}
         />
         <WindowsButton />
-        <LiveIsland position={position} />
+        {controlPrefs.island && <LiveIsland position={position} />}
         <div ref={magLabelRef} className="lb-mag-label" style={position === "bottom" ? { bottom: `calc(100% + ${MAG_HEADROOM}px)` } : { top: `calc(100% + ${MAG_HEADROOM}px)` }} />
         {/* Vertical headroom inside the horizontal scroller so magnified icons are not clipped. */}
         <div
@@ -726,6 +841,8 @@ export function DockContainer() {
           }
         >
           {(layout ?? []).map((item, index) => {
+            const validGroups = settings?.disabledModules?.includes("collection") ? [] : groupsOf(settings?.dockGroups).filter((g) => layout?.some((entry) => entry.widgetId === "collection" && entry.collectionId === g.id));
+            if (item.groupId && validGroups.some((g) => g.id === item.groupId) && item.widgetId !== "apps" && item.widgetId !== "collection") return null;
             const def = getWidget(item.widgetId);
             if (!def || settings?.disabledModules?.includes(def.id)) return null;
             // Side dock: every tile at 1x1; widgets that only exist wide stay in the layout but are not shown.
@@ -745,7 +862,7 @@ export function DockContainer() {
                 style={itemStyle(index, item.instanceId)}
               >
                 <WidgetBoundary span={span}>
-                  <Component instance={item} span={span} />
+                  <Component instance={item} hideOpenPins={controlPrefs.hideOpenPins} runningHost={item.widgetId === "apps" ? runningHost : undefined} span={span} onWidgetContextMenu={(instanceId, x, y) => setMenu({ instanceId, x, y })} availableGroupIds={(layout ?? []).filter((entry) => entry.widgetId === "collection" && entry.collectionId).map((entry) => entry.collectionId!)} />
                 </WidgetBoundary>
               </div>
             );
@@ -773,6 +890,21 @@ export function DockContainer() {
           </div>
         )}
       </div>
+      <div ref={attachRunning} className="lb-pill lb-running-dock lb-noscroll pointer-events-auto relative flex items-center"
+        data-orient={vertical ? "vertical" : undefined}
+        style={{
+          ...pillStyle, background: undefined, borderColor: undefined, backdropFilter: undefined,
+          justifyContent: "flex-start", flexDirection: vertical ? "column" : "row",
+          width: vertical ? "var(--lb-height)" : railExtent ?? "max-content",
+          height: vertical ? railExtent ?? "max-content" : "var(--lb-height)",
+          maxWidth: vertical ? "100%" : "44%", maxHeight: vertical ? "44%" : "100%",
+        }}
+        onWheel={e => {
+          if (!vertical && !e.defaultPrevented && Math.abs(e.deltaY) > Math.abs(e.deltaX))
+            e.currentTarget.scrollLeft += e.deltaY;
+        }}
+      />
+      <OrganizationPanel anchor={pillRef} open={organize} onClose={() => setOrganize(false)} layout={layout ?? []} persist={persist} />
       {searchPalette && (
         <SearchWidget instance={SEARCH_PALETTE} span="1x1" palette={{ anchor: pillRef, onClose: () => setSearchPalette(false) }} />
       )}

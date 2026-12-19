@@ -180,6 +180,8 @@ export function TodosWidget({ span, instance, preview }: WidgetProps) {
       .catch((e) => setError(errorMessage(e)));
   const shown = preview ? SAMPLE_TODOS.map((todo, i) => ({ ...todo, text: t(SAMPLE_TODO_KEYS[i]) })) : todos;
   const pending = shown.filter((todo) => !todo.done);
+  const completed = shown.length - pending.length;
+  const completion = shown.length > 0 ? (completed / shown.length) * 100 : 0;
   const first = pending[0];
 
   return (
@@ -189,6 +191,17 @@ export function TodosWidget({ span, instance, preview }: WidgetProps) {
           <ListTodo size={17} className="shrink-0" style={{ color: "var(--lb-accent)" }} />
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate font-semibold">{pending.length === 0 ? t("todos.allDone") : t("todos.count", { count: pending.length })}</div>
+            {span !== "1x1" && shown.length > 0 && (
+              <div
+                className="mt-1 h-[3px] w-full overflow-hidden rounded-full"
+                style={{ background: "var(--lb-track)" }}
+                role="img"
+                aria-label={`${completed} / ${shown.length}`}
+                title={`${completed} / ${shown.length}`}
+              >
+                <div className="h-full rounded-full" style={{ width: `${completion}%`, background: "var(--lb-accent)" }} />
+              </div>
+            )}
             {span !== "1x1" && first && (
               <button
                 className="flex max-w-full items-center gap-1 border-none bg-transparent p-0 text-start lb-muted"

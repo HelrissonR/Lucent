@@ -1,4 +1,6 @@
+mod activity;
 mod app_icon;
+mod board;
 mod commands;
 mod diagnostics;
 mod graphics;
@@ -7,6 +9,8 @@ mod lru;
 mod providers;
 mod storage;
 mod updater;
+#[cfg(feature = "isolated-test")]
+mod test_profile;
 mod win32;
 
 use parking_lot::RwLock;
@@ -121,7 +125,25 @@ pub fn refresh_tray_language(app: &AppHandle, language: &str) {
     }
 }
 
+/// Disk scans, UI Automation and remote refreshes should not compete with first layout.
+pub fn safe_mode() -> bool {
+    static SAFE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *SAFE.get_or_init(|| std::env::args_os().any(|arg| arg == "--safe-mode"))
+}
+
+fn start_background(app: &AppHandle) {
+    if safe_mode() { return; }
+    static START: std::sync::Once = std::sync::Once::new();
+    START.call_once(|| {
+        win32::app_search::start_watcher();
+        win32::screen_time::start(app.clone());
+        providers::api_poller::start(app.clone());
+    });
+}
+
 pub fn run() {
+    #[cfg(feature = "isolated-test")]
+    if !test_profile::valid_environment() { return; }
     diagnostics::mark_start();
     // A `tauri dev` build loads its pages from the Vite server. Relaunched without it (Windows
     // restoring apps at sign-in), every overlay would show a full-size "can't reach this page".
@@ -141,11 +163,16 @@ pub fn run() {
         return;
     };
     // Before anything below opens %APPDATA%\lucent (taskbar state, db) or creates the WebView2 profile.
+    #[cfg(not(feature = "isolated-test"))]
     storage::db::migrate_legacy_data();
 
     win32::install_crash_guards();
     taskbar::init();
-    win32::guardian::spawn();
+    // Overlap process creation with independent DB/WebView initialization. Join before
+    // setup can reserve screen space or change the taskbar.
+    let guardian = std::thread::Builder::new().name("lucent-guardian-launch".into())
+        .spawn(win32::guardian::spawn);
+    if guardian.is_err() { win32::guardian::spawn(); }
 
     // lucent's async work is a handful of HTTPS polls and short blocking commands: two workers
     // are plenty, and far cheaper than Tokio's default of one thread (and stack) per logical core.
@@ -158,13 +185,19 @@ pub fn run() {
         .expect("build the async runtime");
     tauri::async_runtime::set(runtime.handle().clone());
 
-    let db = Db::open().expect(r"open %APPDATA%\lucent\lucent.db");
-    let settings = Settings::load(&db);
+    let db = if safe_mode() { Db::temporary() } else { Db::open() }.expect("open Lucent database");
+    let settings = if safe_mode() {
+        let _ = db.kv_set("layout", r#"[{"widgetId":"control-center","instanceId":"safe-controls","span":"1x1"},{"widgetId":"clock","instanceId":"safe-clock","span":"1x1"}]"#);
+        Settings { taskbar_mode: "native".into(), eco_mode: true, launch_at_login: false, has_completed_setup: true,
+            dock_all_monitors: false, auto_hide_dock: false, macos_window_animation: false, glass_bulge: false,
+            language: "pt".into(), ..Default::default() }
+    } else { Settings::load(&db) };
+    diagnostics::startup_phase("settings");
     // Autostart follows the setting (on for a fresh install) and is re-pointed at this exe on every
     // start, so a moved or renamed copy (lucent.exe -> Lucent.exe) keeps launching with Windows.
     // Builds run from cargo's `target\` (dev, e2e) never register implicitly; the Settings toggle still does.
     let build_output = std::env::current_exe().map(|p| p.components().any(|c| c.as_os_str().eq_ignore_ascii_case("target") || c.as_os_str().eq_ignore_ascii_case("debug"))).unwrap_or(true);
-    if settings.launch_at_login && !build_output {
+    if settings.launch_at_login && !build_output && !cfg!(feature = "isolated-test") {
         let _ = win32::set_launch_at_login(true);
     }
 
@@ -184,6 +217,11 @@ pub fn run() {
             responder.respond(graphics::capture_response(panel, dock));
         })
         .invoke_handler(tauri::generate_handler![
+            activity::wallpaper_sample,
+            activity::power_status,
+            activity::device_activity,
+            commands::recent_alerts,
+            commands::control_backup,
             commands::get_settings,
             commands::update_settings,
             commands::get_dock_layout,
@@ -277,6 +315,10 @@ pub fn run() {
             commands::clipboard_clear,
             commands::media_seek,
             commands::system_details,
+            commands::network_latency,
+            commands::news_feed,
+            commands::news_article,
+            commands::news_panel_layout,
             commands::clear_ram,
             commands::mic_state,
             commands::mic_set_mute,
@@ -311,6 +353,8 @@ pub fn run() {
             commands::app_recent_files,
             commands::browser_profiles,
             commands::launch_browser_profile,
+            board::desktop_board,
+            board::restore_boards,
             commands::shelf_list,
             commands::shelf_add,
             commands::shelf_remove,
@@ -340,7 +384,9 @@ pub fn run() {
             }
             _ => {}
         })
-        .setup(|app| {
+        .setup(move |app| {
+            if let Ok(worker) = guardian { let _ = worker.join(); }
+            diagnostics::startup_phase("webview");
             let handle = app.handle().clone();
             let settings = handle.state::<AppState>().settings.read().clone();
 
@@ -363,6 +409,7 @@ pub fn run() {
                 if !window_manager::dock_reported() {
                     win32::exit_log("the dock page did not come up within 30 s: the taskbar is left as it is");
                 }
+                start_background(&ready_handle);
                 let h = ready_handle.clone();
                 let _ = ready_handle.run_on_main_thread(move || window_manager::mark_overlay_ready(&h, "dock"));
             });
@@ -425,15 +472,13 @@ pub fn run() {
                 .and_then(|json| serde_json::from_str(&json).ok())
                 .unwrap_or_default();
             let index_handle = handle.clone();
-            win32::app_search::start(snapshot, move |hits| {
+            win32::app_search::seed(snapshot, move |hits| {
                 if let Ok(json) = serde_json::to_string(hits) {
                     let _ = index_handle.state::<AppState>().db.kv_set("app_index", &json);
                 }
                 let _ = index_handle.emit("apps-index-updated", hits.len());
             });
-            win32::screen_time::start(handle.clone());
             win32::telemetry::start(handle.clone());
-            providers::api_poller::start(handle.clone());
             build_tray(&handle, Lang::parse(&settings.language))?;
             app_icon::apply(&handle);
             Ok(())

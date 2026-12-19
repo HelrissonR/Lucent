@@ -9,7 +9,11 @@
     "picker",
     "settings",
     "setup",
-    "mini-player"
+    "mini-player",
+    "board",
+    "board-*",
+    "controls",
+    "news"
   ],
   "permissions": [
     "core:default",

@@ -21,6 +21,7 @@ import { getHub } from "../engine/DataHub";
 import { Popover, WidgetCard } from "../components/ui";
 import { useI18n, type TranslationKey } from "../i18n";
 import { evaluate } from "../lib/calc";
+import { requestGate } from "../lib/widgetRequests";
 import { fold } from "../lib/smartSearch";
 import { useSettings } from "../lib/hooks";
 import { canElevate, errorMessage, ipc, isExtraDock, subscribe, acquireWinKey } from "../lib/ipc";
@@ -86,7 +87,7 @@ export function looksLikeUrl(q: string): boolean {
 /** Alt+Space on a dock with no Search widget: the same search, opened as a palette over the bar. */
 export type SearchPalette = { anchor: RefObject<HTMLElement | null>; onClose: () => void };
 
-export function SearchWidget({ span, preview, palette }: WidgetProps & { palette?: SearchPalette }) {
+export function SearchWidget({ span, preview, palette, inCollection }: WidgetProps & { palette?: SearchPalette }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<AppHit[]>([]);
@@ -96,7 +97,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
   const card = useRef<HTMLDivElement | null>(null);
-  const seq = useRef(0);
+  const seq = useRef(requestGate());
   const [ctx, setCtx] = useState<{ x: number; y: number; hit: AppHit; pinned: boolean } | null>(null);
   const [windows, setWindows] = useState<AppEntry[]>([]);
   const [clips, setClips] = useState<ClipItem[]>([]);
@@ -112,30 +113,30 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   // The Lucent menu takes the Windows key when both are on.
   const winKey = settings?.winKeySearch === true && settings.winKeyMenu !== true;
 
-  useEffect(() => (preview || isPalette || isExtraDock || !winKey ? undefined : acquireWinKey()), [preview, isPalette, winKey]);
+  useEffect(() => (preview || inCollection || isPalette || isExtraDock || !winKey ? undefined : acquireWinKey()), [preview, inCollection, isPalette, winKey]);
   // Lone Windows key: take the keyboard (the backend already brought the dock to the front).
   useEffect(
     () =>
-      preview || isPalette || isExtraDock
+      preview || inCollection || isPalette || isExtraDock
         ? undefined
         : subscribe("winkey:press", () => {
             if (!winKey) return;
             if (compact) setExpanded(true);
             requestAnimationFrame(() => input.current?.focus());
           }),
-    [preview, isPalette, compact, winKey],
+    [preview, inCollection, isPalette, compact, winKey],
   );
   // Alt+Space (`searchHotkey`): the backend chose this dock (the cursor's screen) and already gave it the keyboard.
   useEffect(
     () =>
-      preview || isPalette
+      preview || inCollection || isPalette
         ? undefined
         : subscribe("search:summon", (label) => {
             if (label !== getCurrentWindow().label) return;
             if (compact) setExpanded(true);
             requestAnimationFrame(() => input.current?.focus());
           }),
-    [preview, isPalette, compact],
+    [preview, inCollection, isPalette, compact],
   );
 
   const openPinMenu = (e: React.MouseEvent, hit: AppHit) => {
@@ -180,48 +181,54 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
   // Debounced search; stale answers (slower than a newer keystroke) are dropped.
   useEffect(() => {
     if (preview) return;
+    const id = seq.current.next();
+    setHits([]);
+    setPaths([]);
+    setWindows([]);
+    setClips([]);
+    setHung(null);
+    setSelected(0);
     if (!q) {
       setHits([]);
       setPaths([]);
       setOpen(false);
       return;
     }
-    const id = ++seq.current;
     const timer = window.setTimeout(() => {
       const request: Promise<void> = looksLikePath(q)
         ? ipc.completePath(q).then((r) => {
-            if (id === seq.current) setPaths(r);
+            if (seq.current.current(id)) setPaths(r);
           })
         : ipc.searchInstalledApps(q).then((r) => {
-            if (id === seq.current) setHits(r);
+            if (seq.current.current(id)) setHits(r);
           });
       if (!looksLikePath(q)) {
-        void ipc.listApps().then((a) => id === seq.current && setWindows(a)).catch(() => undefined);
+        void ipc.listApps().then((a) => seq.current.current(id) && setWindows(a)).catch(() => undefined);
         // Clipboard history exists only while its widget is on the dock: never start it from here.
         void ipc
           .getLayout()
           .then((l) => (l ?? []).some((i) => i.widgetId === "clipboard") && !getHub().settings?.disabledModules?.includes("clipboard"))
           .then((on) => (on ? ipc.clipboardList() : []))
-          .then((c) => id === seq.current && setClips(c))
+          .then((c) => seq.current.current(id) && setClips(c))
           .catch(() => undefined);
-        if (matchesWord(q, KILL_WORDS)) void ipc.hungApps().then((h) => id === seq.current && setHung(h)).catch(() => undefined);
+        if (matchesWord(q, KILL_WORDS)) void ipc.hungApps().then((h) => seq.current.current(id) && setHung(h)).catch(() => undefined);
       }
       request
         .then(() => {
-          if (id !== seq.current) return;
+          if (!seq.current.current(id)) return;
           setSelected(0);
           setOpen(true);
         })
-        .catch((e) => id === seq.current && setError(errorMessage(e)));
+        .catch((e) => seq.current.current(id) && setError(errorMessage(e)));
     }, 70);
-    return () => window.clearTimeout(timer);
-  }, [q, preview, indexRev]);
+    return () => { window.clearTimeout(timer); seq.current.next(); };
+  }, [query, preview, indexRev]);
 
   // A confirmation is for the row it was armed on, with this query.
   useEffect(() => setArmed(null), [q, selected]);
 
   const dismiss = () => {
-    seq.current++;
+    seq.current.next();
     setOpen(false);
     setQuery("");
     setHits([]);
@@ -304,6 +311,14 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
       disabled={preview}
       autoFocus={compact}
       onChange={(e) => {
+        seq.current.next();
+        setHits([]);
+        setPaths([]);
+        setWindows([]);
+        setClips([]);
+        setHung(null);
+        setSelected(0);
+        setArmed(null);
         setQuery(e.target.value);
         setError(null);
       }}
@@ -348,11 +363,7 @@ export function SearchWidget({ span, preview, palette }: WidgetProps & { palette
       <Popover
         anchor={palette?.anchor ?? card}
         open={!preview && (compact ? expanded : open && !!q)}
-        onClose={() => {
-          setOpen(false);
-          setExpanded(false);
-          palette?.onClose();
-        }}
+        onClose={dismiss}
         width={380}
       >
         <div data-testid="search-results" className="flex flex-col gap-0.5">

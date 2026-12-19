@@ -50,6 +50,11 @@ export const isExtraDock = new URLSearchParams(window.location.search).has("extr
 export type HitRect = [number, number, number, number];
 
 export const ipc = {
+  wallpaperSample: () => invoke<ArrayBuffer>("wallpaper_sample"),
+  powerStatus: () => invoke<[boolean,number|null,boolean]>("power_status"),
+  deviceActivity: () => invoke<[boolean,number,number]>("device_activity"),
+  recentAlerts: (clear: boolean) => invoke<{title: string; time: number}[]>("recent_alerts", {clear}),
+  controlBackup: (restore: boolean, prefs: unknown) => invoke<unknown>("control_backup", {restore, prefs}),
   getSettings: () => invoke<Settings>("get_settings"),
   updateSettings: (settings: Settings) => invoke<Settings>("update_settings", { settings }),
   getDockLayout: () => invoke<DockLayout>("get_dock_layout"),
@@ -65,8 +70,8 @@ export const ipc = {
   setDockPosition: (position: DockPosition) => invoke<void>("set_dock_position", { position }),
   setTaskbarMode: (mode: TaskbarMode) => invoke<void>("set_taskbar_mode", { mode }),
   restoreTaskbarAndQuit: () => invoke<void>("restore_taskbar_and_quit"),
-  openWindow: (label: "picker" | "settings" | "setup" | "mini-player", tab?: string) => invoke<void>("open_window", { label, tab: tab ?? null }),
-  closeWindow: async (label: "picker" | "settings" | "setup" | "mini-player") => {
+  openWindow: (label: "picker" | "settings" | "setup" | "mini-player" | "news" | "controls" | "board", tab?: string) => invoke<void>("open_window", { label, tab: tab ?? null }),
+  closeWindow: async (label: "picker" | "settings" | "setup" | "mini-player" | "news" | "controls" | "board") => {
     // Closing our own window: play the CSS exit (index.css, data-closing) before it is destroyed.
     const root = document.documentElement;
     if (root.dataset.window === label && root.dataset.closing !== "true") {
@@ -157,6 +162,11 @@ export const ipc = {
   clipboardDelete: (id: number) => invoke<ClipItem[]>("clipboard_delete", { id }),
   clipboardClear: () => invoke<ClipItem[]>("clipboard_clear"),
   systemDetails: () => invoke<SystemDetails>("system_details"),
+  /** On-demand TCP connection latency; not polled in the background. */
+  networkLatency: () => invoke<number>("network_latency"),
+  newsFeed: (source: string) => invoke<string>("news_feed", { source }),
+  newsArticle: (source: string, url: string) => invoke<string>("news_article", { source, url }),
+  newsPanelLayout: (expanded: boolean) => invoke<void>("news_panel_layout", { expanded }),
   clearRam: () => invoke<number>("clear_ram"),
   micState: () => invoke<MicState>("mic_state"),
   micSetMute: (muted: boolean) => invoke<MicState>("mic_set_mute", { muted }),
@@ -272,8 +282,11 @@ export interface AppEvents {
   "brightness:changed": number;
   /** The launcher index changed (app installed / removed); payload = app count. */
   "apps-index-updated": number;
+  "alerts:changed": null;
+  "island:timer": string;
   "toast:push": ToastSpec;
   "settings:navigate": string;
+  "news:headline": { instanceId: string; title: string };
   "automation:test": { rule: "preMeetingPause" | "aiLimitWarning" | "revenueMilestone" | "renewalReminder" };
   "automation:test-result": { rule: string; ok: boolean; message: string };
   "automation:reset": null;

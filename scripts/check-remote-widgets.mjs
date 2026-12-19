@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { safeEndpoint, newsItems, readLimited } from '../src/lib/remoteWidgets.ts';
+assert.equal(safeEndpoint('https://example.com/feed.json'), 'https://example.com/feed.json');
+for (const url of ['http://camera.local/snapshot', 'rtsp://camera/live', 'https://user:pass@example.com/', 'https://example.com/?token=secret', 'file:///C:/secret', 'javascript:alert(1)']) assert.throws(() => safeEndpoint(url));
+assert.deepEqual(newsItems({version:'https://jsonfeed.org/version/1.1', items:[{title:'Hello', url:'https://example.com/story'}, {title:'Unsafe', url:'javascript:alert(1)'}]}), [{title:'Hello', url:'https://example.com/story'}]);
+assert.throws(() => newsItems({items:[]}));
+assert.equal(newsItems({version:'https://jsonfeed.org/version/1',items:Array.from({length:30},(_,i)=>({title:String(i),url:'https://example.com/'+i}))}).length, 20);
+assert.equal(new TextDecoder().decode(await readLimited(new Response('abc'), 3)), 'abc');
+await assert.rejects(readLimited(new Response('abcd'), 3));
+console.log('remote widget security and size checks passed');

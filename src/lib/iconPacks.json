@@ -1,0 +1,2327 @@
+{
+  "packs": {
+    "ios": {
+      "name": "ColorfulOS",
+      "description": "iOS theme artwork",
+      "license": "AGPL-3.0",
+      "url": "https://github.com/wei1769/ColorfulOS",
+      "commit": "c3f2f42f87123b00d880a5f2d0a5796d54cd1134",
+      "count": 37
+    },
+    "macos": {
+      "name": "WhiteSur",
+      "description": "macOS-style desktop icon theme",
+      "license": "GPL-3.0",
+      "url": "https://github.com/vinceliuice/WhiteSur-icon-theme",
+      "commit": "73d8040da51a9ed74e47c7366e7e9ff437601a5c",
+      "count": 29
+    },
+    "oneui": {
+      "name": "Not OneUI Icons",
+      "description": "One UI community icon pack",
+      "license": "MIT",
+      "url": "https://github.com/azvyae/not-oneui-icons",
+      "commit": "0da3f7f8eb61c5a8cce5bd93689d24330292a6d2",
+      "count": 86
+    },
+    "hyperos": {
+      "name": "MonoIcon — Lawnicons",
+      "description": "HyperOS monochrome library (not stock-color icons)",
+      "license": "Apache-2.0",
+      "url": "https://github.com/Jerrey-liang/MonoIcon",
+      "commit": "5ec94a067011066bd48899320decc016131934b4",
+      "count": 77
+    }
+  },
+  "icons": {
+    "ios-cn-sistalk-monsterinter": {
+      "name": "cn.sistalk.monsterInter",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-cn-sistalk-monsterinter.png",
+          "sha256": "3845d564475a699b381be410509b14be426c7098bb71aa735d1f8a14208cd3bc",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/cn.sistalk.monsterInter.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/cn.sistalk.monsterInter.png"
+        }
+      }
+    },
+    "ios-com-apple-appstore": {
+      "name": "com.apple.AppStore",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-apple-appstore.png",
+          "sha256": "a47d808d1ae26e1d7e85927f1d4077b9c9408fd3e1277235d1d78a9728c8bf1b",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.AppStore.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.AppStore.png"
+        }
+      }
+    },
+    "camera": {
+      "name": "com.apple.camera",
+      "packs": {
+        "ios": {
+          "file": "ios/camera.png",
+          "sha256": "c07a7d937caba950ff8133da490553c5d6d2117204436224f1476e5c7cd7abbe",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.camera.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.camera.png"
+        },
+        "macos": {
+          "file": "macos/camera.svg",
+          "sha256": "dd2ad2031a5d93a72ba4f362138ceeac73d02beb000dfab5a66ffa3755b7a369",
+          "source": "src/apps/scalable/accessories-camera.svg",
+          "resolvedSource": "src/apps/scalable/accessories-camera.svg"
+        },
+        "oneui": {
+          "file": "oneui/camera.svg",
+          "sha256": "04fb27b88a2022263a121ad4394151c9df3f30804bb6193892f5d00b2a7f015e",
+          "source": "svg/google.photos.svg",
+          "resolvedSource": "svg/google.photos.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/camera.png",
+          "sha256": "5a3ec4dc3e66b03d77c83d828915d0c1db0ee2f1ea101ab4ef4e0043ad7f2df9",
+          "source": "app/src/main/assets/lawnicons/masks/generic_camera.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_camera.png"
+        }
+      }
+    },
+    "folder": {
+      "name": "com.apple.DocumentsApp",
+      "packs": {
+        "ios": {
+          "file": "ios/folder.png",
+          "sha256": "4ac7215db9c5cdbe503573516ee17e92643c389ca67fe1b8b599688f3ca40991",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.DocumentsApp.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.DocumentsApp.png"
+        },
+        "macos": {
+          "file": "macos/folder.svg",
+          "sha256": "66ec4bc9ec863c96e598aa81982f5f316ba394f3277f1c1b93d47860fae6d26c",
+          "source": "src/apps/scalable/file-manager.svg",
+          "resolvedSource": "src/apps/scalable/file-manager.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/folder.png",
+          "sha256": "51b03dd4df00660518fc5243a32df5405bdd753d4d7f14e020d7c3941b843005",
+          "source": "app/src/main/assets/lawnicons/masks/generic_files.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_files.png"
+        }
+      }
+    },
+    "ios-com-apple-facetime": {
+      "name": "com.apple.facetime",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-apple-facetime.png",
+          "sha256": "f0d8513e8437addccf1448eb6bf23d4b1d79b240033d9728061f6643f901b763",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.facetime.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.facetime.png"
+        }
+      }
+    },
+    "ios-com-apple-findmy": {
+      "name": "com.apple.findmy",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-apple-findmy.png",
+          "sha256": "66aefccb3b13fccdbd7b8301d222228f9a1d0a7cdea23018195717da9665689f",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.findmy.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.findmy.png"
+        }
+      }
+    },
+    "heart": {
+      "name": "com.apple.Health",
+      "packs": {
+        "ios": {
+          "file": "ios/heart.png",
+          "sha256": "a59a355c9c331a94d2fb46050af1841a3ad38ba4115db963f0f5ba6bcec791c7",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Health.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Health.png"
+        },
+        "hyperos": {
+          "file": "hyperos/heart.png",
+          "sha256": "71646dbdb8999f7bf815d50fa19820d1d859e52f324d67aa9e33ea59f014ae94",
+          "source": "app/src/main/assets/lawnicons/masks/mi_health.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/mi_health.png"
+        }
+      }
+    },
+    "home": {
+      "name": "com.apple.Home",
+      "packs": {
+        "ios": {
+          "file": "ios/home.png",
+          "sha256": "1687a4170a41d404323507cf703467320d80a5655029783ac882161e219fb936",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Home.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Home.png"
+        }
+      }
+    },
+    "school": {
+      "name": "com.apple.iBooks",
+      "packs": {
+        "ios": {
+          "file": "ios/school.png",
+          "sha256": "d36003402f084e2d91e266c85a78c0e902b8cab4c4d05a7376435f9447b24627",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.iBooks.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.iBooks.png"
+        }
+      }
+    },
+    "app-maps": {
+      "name": "com.apple.Maps",
+      "packs": {
+        "ios": {
+          "file": "ios/app-maps.png",
+          "sha256": "85860e2b8a3b237c493f96ede74c40f9eec35f9f8aa2ac924766d2f55de3bb2f",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Maps.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Maps.png"
+        },
+        "macos": {
+          "file": "macos/app-maps.svg",
+          "sha256": "13a5a6897030a04e12016385239615285f5da09700f94017615dc8c1768f6d5d",
+          "source": "src/apps/scalable/gnome-maps.svg",
+          "resolvedSource": "src/apps/scalable/gnome-maps.svg"
+        },
+        "oneui": {
+          "file": "oneui/app-maps.svg",
+          "sha256": "82fa9ed5c1b1c9470fe2458734aaa74558bf01968f21f61c25346ab9f52e6575",
+          "source": "svg/google.maps.svg",
+          "resolvedSource": "svg/google.maps.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/app-maps.png",
+          "sha256": "1acfa339cbb5a18e5f19bf57b2b62856b094a61433a0f0e3fba1e9aafaea2fb8",
+          "source": "app/src/main/assets/lawnicons/masks/google_maps.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/google_maps.png"
+        }
+      }
+    },
+    "mail": {
+      "name": "com.apple.mobilemail",
+      "packs": {
+        "ios": {
+          "file": "ios/mail.png",
+          "sha256": "4541ec06ed0eaa1b997df2bb685fca1e51cfa45938b167a077b4005d4d7d5cdd",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.mobilemail.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.mobilemail.png"
+        },
+        "macos": {
+          "file": "macos/mail.svg",
+          "sha256": "f0d7b4bddca8c4f97e7be67e2796e6f29f8af48ca8c769be4d1457edc6b5f5ad",
+          "source": "src/apps/scalable/internet-mail.svg",
+          "resolvedSource": "src/apps/scalable/internet-mail.svg"
+        },
+        "oneui": {
+          "file": "oneui/mail.svg",
+          "sha256": "7da9a93e4bca556d6ef3f440de7b65567121709572f2a992d93a25be46351fad",
+          "source": "svg/google.gmail.svg",
+          "resolvedSource": "svg/google.gmail.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/mail.png",
+          "sha256": "8575d9b1b91cdf4c851592ed5674636b1c5630804dbde15dfc74c3a212006b55",
+          "source": "app/src/main/assets/lawnicons/masks/gmail.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/gmail.png"
+        }
+      }
+    },
+    "app-notes": {
+      "name": "com.apple.mobilenotes",
+      "packs": {
+        "ios": {
+          "file": "ios/app-notes.png",
+          "sha256": "381656d1556bf51fd3c930b7d7eb93790036e454ba1d108de4a364ee4c4e910e",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.mobilenotes.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.mobilenotes.png"
+        },
+        "macos": {
+          "file": "macos/app-notes.svg",
+          "sha256": "adf6409f16d492d076cae240e0166cc8b0c157fe0334bd2d525f932982e56854",
+          "source": "src/apps/scalable/tomboy.svg",
+          "resolvedSource": "src/apps/scalable/tomboy.svg"
+        },
+        "oneui": {
+          "file": "oneui/app-notes.svg",
+          "sha256": "25a3a9eec08933203f33e02dbc98e32fe5e17bb86f713c7f62374d774d29ef74",
+          "source": "svg/google.keep.svg",
+          "resolvedSource": "svg/google.keep.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/app-notes.png",
+          "sha256": "c05023491cbf52b15db9b6116efc7f20b7012d461228d3e948b3cec2d38faa65",
+          "source": "app/src/main/assets/lawnicons/masks/generic_notes.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_notes.png"
+        }
+      }
+    },
+    "app-safari": {
+      "name": "com.apple.mobilesafari",
+      "packs": {
+        "ios": {
+          "file": "ios/app-safari.png",
+          "sha256": "4cbe599a6d67ac9caba708d24d6e3ec63e42da37b01336ace12b1a0decc22f69",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.mobilesafari.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.mobilesafari.png"
+        }
+      }
+    },
+    "app-photos": {
+      "name": "com.apple.mobileslideshow",
+      "packs": {
+        "ios": {
+          "file": "ios/app-photos.png",
+          "sha256": "410d4a95de506ea0364ae25f957f758c311092270ddc4678c0ee34243b1f7f20",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.mobileslideshow.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.mobileslideshow.png"
+        },
+        "hyperos": {
+          "file": "hyperos/app-photos.png",
+          "sha256": "23c58cd9c6d67ed78a97698ac9dc5951051622b164bcd2f886008830393b8f2b",
+          "source": "app/src/main/assets/lawnicons/masks/generic_gallery.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_gallery.png"
+        }
+      }
+    },
+    "chatbubbles": {
+      "name": "com.apple.MobileSMS",
+      "packs": {
+        "ios": {
+          "file": "ios/chatbubbles.png",
+          "sha256": "5ef33827a63c63329998d581c0086c4e5ff59814e43fe64fa05b1d66917afe0c",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.MobileSMS.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.MobileSMS.png"
+        },
+        "oneui": {
+          "file": "oneui/chatbubbles.svg",
+          "sha256": "5afaa757d9fb11abd0b85378b140f44451609d9ef4607266254783bfcea7cfe3",
+          "source": "svg/google.messages.svg",
+          "resolvedSource": "svg/google.messages.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/chatbubbles.png",
+          "sha256": "fc8acd33768b6251b31ff5bc39acfbd9004c4b1670f99f1e33115ab70766ee09",
+          "source": "app/src/main/assets/lawnicons/masks/messages.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/messages.png"
+        }
+      }
+    },
+    "ios-com-apple-mobilestore": {
+      "name": "com.apple.MobileStore",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-apple-mobilestore.png",
+          "sha256": "f157c8bed8586d5cbe299d781f9aeb9c9ac37224b2d6a3f203e6dcb44e937878",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.MobileStore.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.MobileStore.png"
+        }
+      }
+    },
+    "wallet": {
+      "name": "com.apple.Passbook",
+      "packs": {
+        "ios": {
+          "file": "ios/wallet.png",
+          "sha256": "bb76a4afed988fc46ebed96dbf5e3a53eb030181beb667212baed122c0fb07e3",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Passbook.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Passbook.png"
+        }
+      }
+    },
+    "app-settings": {
+      "name": "com.apple.Preferences",
+      "packs": {
+        "ios": {
+          "file": "ios/app-settings.png",
+          "sha256": "146745ec25e0a50b230589a7aec1d4883f7a45ecc394286cac84a189d8c143a3",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Preferences.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.Preferences.png"
+        },
+        "macos": {
+          "file": "macos/app-settings.svg",
+          "sha256": "6b112edac87fe35b127206326e76f4a58e258bcfc2b2dfe0f1f661fef8bef20b",
+          "source": "src/apps/scalable/preferences-system.svg",
+          "resolvedSource": "src/apps/scalable/preferences-system.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/app-settings.png",
+          "sha256": "b39f5722679386ecf3209a1221924f393cf6d5cadb33c76f2db932c9eb54a82f",
+          "source": "app/src/main/assets/lawnicons/masks/generic_settings.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_settings.png"
+        }
+      }
+    },
+    "ios-com-apple-reminders": {
+      "name": "com.apple.reminders",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-apple-reminders.png",
+          "sha256": "7660cf9bd7b70c5bbc77ba3dd381ec7b1f507886bb2152fc1872a6a62466adcd",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.reminders.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.reminders.png"
+        }
+      }
+    },
+    "ios-com-apple-shortcuts": {
+      "name": "com.apple.shortcuts",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-apple-shortcuts.png",
+          "sha256": "e8552e6e8105d05ec241343fb3861cbe58b84dd4b382988388d5df19b6341046",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.shortcuts.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.shortcuts.png"
+        }
+      }
+    },
+    "ios-com-apple-stocks": {
+      "name": "com.apple.stocks",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-apple-stocks.png",
+          "sha256": "4d9c1cf02861eab7c7b159916bbcf889d75431eca0dd38f654e2875dce9540ee",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.stocks.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.stocks.png"
+        }
+      }
+    },
+    "film": {
+      "name": "com.apple.tv",
+      "packs": {
+        "ios": {
+          "file": "ios/film.png",
+          "sha256": "cd4b6be39fe98c77f9bd55e0bc00f838906153a13a48d50d353fce4ceafc0079",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.tv.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.tv.png"
+        },
+        "oneui": {
+          "file": "oneui/film.svg",
+          "sha256": "a797b88e936bcf9d38548228376031f2e51e5d67d87bfcc234d2fce93ba0809c",
+          "source": "svg/netflix.netflix.svg",
+          "resolvedSource": "svg/netflix.netflix.svg"
+        }
+      }
+    },
+    "ios-com-apple-weather": {
+      "name": "com.apple.weather",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-apple-weather.png",
+          "sha256": "da6db8375211fdf783b95afec668033aa67f510f2fe0e0cca3607f7eb63acf92",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.weather.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.apple.weather.png"
+        }
+      }
+    },
+    "ios-com-atebits-tweetie2": {
+      "name": "com.atebits.Tweetie2",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-atebits-tweetie2.png",
+          "sha256": "3656957d837a9412732619376385b7fb3f8047db26b0b0b43306296055c9fbb7",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.atebits.Tweetie2.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.atebits.Tweetie2.png"
+        }
+      }
+    },
+    "ios-com-autodesk-ios-sketchbookpro3": {
+      "name": "com.autodesk.ios.SketchBookPro3",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-autodesk-ios-sketchbookpro3.png",
+          "sha256": "af15801f55b2b06d7e18c3640fb54d35fbfe4dc0a663bd35f83433c3b11addf8",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.autodesk.ios.SketchBookPro3.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.autodesk.ios.SketchBookPro3.png"
+        }
+      }
+    },
+    "ios-com-beeasy-shopee-tw": {
+      "name": "com.beeasy.shopee.tw",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-beeasy-shopee-tw.png",
+          "sha256": "5f675243a5c2c2612013906d06f50d8ff79aeca4d6fb3fddfbb627556eadccc4",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.beeasy.shopee.tw.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.beeasy.shopee.tw.png"
+        }
+      }
+    },
+    "logo-instagram": {
+      "name": "com.burbn.instagram",
+      "packs": {
+        "ios": {
+          "file": "ios/logo-instagram.png",
+          "sha256": "2930fb1c2084927030a21fbe5b3b6955decb95e8cc3ecf6988180737b10a515e",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.burbn.instagram.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.burbn.instagram.png"
+        },
+        "macos": {
+          "file": "macos/logo-instagram.svg",
+          "sha256": "6f5beb75d23bc38d5f05b6e64617fe9b18befc01d47e3e8b830a71b6d9d34ec0",
+          "source": "src/apps/scalable/instagram.svg",
+          "resolvedSource": "src/apps/scalable/instagram.svg"
+        },
+        "oneui": {
+          "file": "oneui/logo-instagram.svg",
+          "sha256": "8044197b9f8520cdb6dc2cc3f92b9a67bceef6dc1df4736d795c9415755b4ce5",
+          "source": "svg/meta.instagram.svg",
+          "resolvedSource": "svg/meta.instagram.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/logo-instagram.png",
+          "sha256": "73721f4abbc2a7c52047115290289fd1c7c19df478a079d49881186e7de1287b",
+          "source": "app/src/main/assets/lawnicons/masks/instagram.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/instagram.png"
+        }
+      }
+    },
+    "ios-com-facebook-facebook": {
+      "name": "com.facebook.Facebook",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-facebook-facebook.png",
+          "sha256": "9bd59d9642fe971dd8d8a85aabd2986611bedb6fefdbbdebeab606ff94949ffc",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.facebook.Facebook.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.facebook.Facebook.png"
+        }
+      }
+    },
+    "ios-com-facebook-messenger": {
+      "name": "com.facebook.Messenger",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-facebook-messenger.png",
+          "sha256": "0079f80e920f4bc9c403c2013126b82104add20e1c952039fbdd1d68c732cc0e",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.facebook.Messenger.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.facebook.Messenger.png"
+        }
+      }
+    },
+    "ios-com-goodnotesapp-x": {
+      "name": "com.goodnotesapp.x",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-goodnotesapp-x.png",
+          "sha256": "b25fa8fa9bdd86f81ec7d27dc74996fcc2a107f6062040293f8ec1e8b098b261",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.goodnotesapp.x.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.goodnotesapp.x.png"
+        }
+      }
+    },
+    "logo-youtube": {
+      "name": "com.google.ios.youtube",
+      "packs": {
+        "ios": {
+          "file": "ios/logo-youtube.png",
+          "sha256": "dafab1c0bcca1ee5626c5fed40cd5f65fd420a8de536b11914c22ddeff86be52",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.google.ios.youtube.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.google.ios.youtube.png"
+        },
+        "macos": {
+          "file": "macos/logo-youtube.svg",
+          "sha256": "f28ab3f6d0f7f83ce64d1667a848a531c166049cfbf4a31707cb2dee64e9726b",
+          "source": "src/apps/scalable/youtube.svg",
+          "resolvedSource": "src/apps/scalable/youtube.svg"
+        },
+        "oneui": {
+          "file": "oneui/logo-youtube.svg",
+          "sha256": "818e8ff37854914d19d8eab796c48422823e09e86a800031b40bf4736b1a1711",
+          "source": "svg/google.youtube.svg",
+          "resolvedSource": "svg/google.youtube.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/logo-youtube.png",
+          "sha256": "a0027aa0be6e929fdf28a9fa730e9032313bd27d407cf91efc03b6c9e5531dc2",
+          "source": "app/src/main/assets/lawnicons/masks/youtube.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/youtube.png"
+        }
+      }
+    },
+    "app-google-maps": {
+      "name": "com.google.Maps",
+      "packs": {
+        "ios": {
+          "file": "ios/app-google-maps.png",
+          "sha256": "eb90083ac1922c3c9507f2779da3a202e4b497ba3ca7005f682d0a267eee5af5",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.google.Maps.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.google.Maps.png"
+        }
+      }
+    },
+    "ios-com-netflix-speedtest": {
+      "name": "com.netflix.Speedtest",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-com-netflix-speedtest.png",
+          "sha256": "a798c88d21248109d798990afe550af0c22cc0030b89c4c079113c8fa478f601",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.netflix.Speedtest.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.netflix.Speedtest.png"
+        }
+      }
+    },
+    "logo-reddit": {
+      "name": "com.reddit.Reddit",
+      "packs": {
+        "ios": {
+          "file": "ios/logo-reddit.png",
+          "sha256": "24a2db013996fe8e5f7c73c1c284fea46ec36436bcb3bfc055295d25fcbdb814",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.reddit.Reddit.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.reddit.Reddit.png"
+        }
+      }
+    },
+    "logo-spotify": {
+      "name": "com.spotify.client",
+      "packs": {
+        "ios": {
+          "file": "ios/logo-spotify.png",
+          "sha256": "9ee098598d2e091bdbc4f4ca3b1d3036cd3dda86b11713cc232d814cdd660b4b",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.spotify.client.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/com.spotify.client.png"
+        },
+        "macos": {
+          "file": "macos/logo-spotify.svg",
+          "sha256": "f967fb26f09cd75e4ead273dd31203625973a43182dbf4bb0b261ec4048fcec1",
+          "source": "src/apps/scalable/spotify-client.svg",
+          "resolvedSource": "src/apps/scalable/spotify-client.svg"
+        },
+        "oneui": {
+          "file": "oneui/logo-spotify.svg",
+          "sha256": "9050611e2ee2d9d582337851fbfa79e2237c9ef0643d06c6f85f57bb83dc9711",
+          "source": "svg/spotifyab.spotify.svg",
+          "resolvedSource": "svg/spotifyab.spotify.svg"
+        }
+      }
+    },
+    "ios-jp-naver-line": {
+      "name": "jp.naver.line",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-jp-naver-line.png",
+          "sha256": "302a2d7fe17ac0eead7557a286dbd879c94e4ef4bb871ffe04d03bab99c52181",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/jp.naver.line.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/jp.naver.line.png"
+        }
+      }
+    },
+    "ios-tw-com-mcddaily": {
+      "name": "tw.com.mcddaily",
+      "packs": {
+        "ios": {
+          "file": "ios/ios-tw-com-mcddaily.png",
+          "sha256": "308f7b1ac9c7d0218fae37efd44e58494e9c118e4d8a4b4903d07fe0ede5f64c",
+          "source": "Library/Themes/Colorful Icon Theme.theme/IconBundles/tw.com.mcddaily.png",
+          "resolvedSource": "Library/Themes/Colorful Icon Theme.theme/IconBundles/tw.com.mcddaily.png"
+        }
+      }
+    },
+    "logo-chrome": {
+      "name": "google-chrome",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-chrome.svg",
+          "sha256": "d58bd7ee67a3f4610a6eef54e86a1a8d33a2cbb005f75324cfafee68930f9296",
+          "source": "src/apps/scalable/google-chrome.svg",
+          "resolvedSource": "src/apps/scalable/google-chrome.svg"
+        },
+        "oneui": {
+          "file": "oneui/logo-chrome.svg",
+          "sha256": "91fc40230dd3fe3763df2c06fc4063aef0ee49cd048b62cdb6e24b1700195a1b",
+          "source": "svg/google.chrome.svg",
+          "resolvedSource": "svg/google.chrome.svg"
+        }
+      }
+    },
+    "logo-edge": {
+      "name": "microsoft-edge",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-edge.svg",
+          "sha256": "d4515735517f82c6488f211d3a486b0ac9fa3a3759e8060584e856b57abb3ce0",
+          "source": "src/apps/scalable/microsoft-edge.svg",
+          "resolvedSource": "src/apps/scalable/microsoft-edge.svg"
+        },
+        "oneui": {
+          "file": "oneui/logo-edge.svg",
+          "sha256": "dba48076af3d9680c5d30b582b95c33ee98bf3dc42b502fa59533ea5571c102b",
+          "source": "svg/microsoft.edge.svg",
+          "resolvedSource": "svg/microsoft.edge.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/logo-edge.png",
+          "sha256": "86deb364f6cb0ce03b77b71cc17c78626b65329e6dcbc10fb032a423abf1cf9d",
+          "source": "app/src/main/assets/lawnicons/masks/microsoft_edge.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/microsoft_edge.png"
+        }
+      }
+    },
+    "logo-firefox": {
+      "name": "firefox",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-firefox.svg",
+          "sha256": "819040f4320fd3829e977932dac7d18e2f315566005cbb58da9a7086aff50d2a",
+          "source": "src/apps/scalable/firefox.svg",
+          "resolvedSource": "src/apps/scalable/firefox.svg"
+        }
+      }
+    },
+    "logo-discord": {
+      "name": "discord",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-discord.svg",
+          "sha256": "2184bf24d077bab0c1f5d3a4ee078f04e97ca6531f2653eedf51905389972a16",
+          "source": "src/apps/scalable/discord.svg",
+          "resolvedSource": "src/apps/scalable/discord.svg"
+        }
+      }
+    },
+    "logo-steam": {
+      "name": "steam",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-steam.svg",
+          "sha256": "71e8b3581fd440f30ce1c554543682306a94c93cc7025be47cc5026e0fcc0791",
+          "source": "src/apps/scalable/steam.svg",
+          "resolvedSource": "src/apps/scalable/steam.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/logo-steam.png",
+          "sha256": "678f2b383cc3e7d1ec0ea8be7cd4d491d464fc404dbee20f55ca0b4527e16bdd",
+          "source": "app/src/main/assets/lawnicons/masks/steam.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/steam.png"
+        }
+      }
+    },
+    "logo-whatsapp": {
+      "name": "whatsapp",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-whatsapp.svg",
+          "sha256": "7c2b2c02134df2146947cfa704c1e9441f64d3237d8e67da1f9086e43bf2a31a",
+          "source": "src/apps/scalable/whatsapp.svg",
+          "resolvedSource": "src/apps/scalable/whatsapp.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/logo-whatsapp.png",
+          "sha256": "813cc165bf2d6a8bad8635839397d4ab2f9d9a4c99cefe7f3771ae5e0dc6490b",
+          "source": "app/src/main/assets/lawnicons/masks/whatsapp.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/whatsapp.png"
+        }
+      }
+    },
+    "logo-slack": {
+      "name": "slack",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-slack.svg",
+          "sha256": "96d66a1b3147c97ef57961509020b1d5a54b7624025e4bfb362350db4cd554c2",
+          "source": "src/apps/scalable/slack.svg",
+          "resolvedSource": "src/apps/scalable/slack.svg"
+        }
+      }
+    },
+    "logo-github": {
+      "name": "github-desktop",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-github.svg",
+          "sha256": "a75a95c2151d0e53d35d6947d00025392fc924c7820e3f65be420465c5926815",
+          "source": "src/apps/scalable/github-desktop.svg",
+          "resolvedSource": "src/apps/scalable/github-desktop.svg"
+        },
+        "oneui": {
+          "file": "oneui/logo-github.svg",
+          "sha256": "1b9ca3f86452babee8fbcea9b811ac99e0eaf9360c6c35232d12538bd3c00caf",
+          "source": "svg/github.github.svg",
+          "resolvedSource": "svg/github.github.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/logo-github.png",
+          "sha256": "f7468fdd74589b6641806967cc2b48573209f42feeb93cfcfb72ed0edfa2a3f2",
+          "source": "app/src/main/assets/lawnicons/masks/github.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/github.png"
+        }
+      }
+    },
+    "logo-skype": {
+      "name": "skype",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-skype.svg",
+          "sha256": "2c4c60d5f7e0eca0f0f4e65485f154466d004c700f7278f87ae0b07f9948a0f9",
+          "source": "src/apps/scalable/skype.svg",
+          "resolvedSource": "src/apps/scalable/skype.svg"
+        }
+      }
+    },
+    "logo-docker": {
+      "name": "docker",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-docker.svg",
+          "sha256": "1340acaddd6ec2be204c756f15f4212607591d2490d86d722f5e4147da169d22",
+          "source": "src/apps/scalable/docker.svg",
+          "resolvedSource": "src/apps/scalable/docker.svg"
+        }
+      }
+    },
+    "logo-figma": {
+      "name": "figma",
+      "packs": {
+        "macos": {
+          "file": "macos/logo-figma.svg",
+          "sha256": "5f0b96f1c5ce73ad30120556d602d8001dc3253721d57b2e25ea61ffc54613ef",
+          "source": "src/apps/scalable/figma.svg",
+          "resolvedSource": "src/apps/scalable/figma.svg"
+        }
+      }
+    },
+    "game-controller": {
+      "name": "applications-games",
+      "packs": {
+        "macos": {
+          "file": "macos/game-controller.svg",
+          "sha256": "c18ed8ded13fd7d5a04c520cbba6494f87228dff310726f8663c44c8d818b693",
+          "source": "src/apps/scalable/applications-games.svg",
+          "resolvedSource": "src/apps/scalable/applications-games.svg"
+        },
+        "oneui": {
+          "file": "oneui/game-controller.svg",
+          "sha256": "9f25bea8f46f2774a44d6126fde71a4a893aa53c686738ca9bf1854064d911c2",
+          "source": "svg/samsung.gaminghub.svg",
+          "resolvedSource": "svg/samsung.gaminghub.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/game-controller.png",
+          "sha256": "55469cc3030c9d6a647bb950a4ce21b1ec8b66a0ac9c173d7196dde25c4d7a0a",
+          "source": "app/src/main/assets/lawnicons/masks/google_play_store.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/google_play_store.png"
+        }
+      }
+    },
+    "musical-notes": {
+      "name": "gnome-music",
+      "packs": {
+        "macos": {
+          "file": "macos/musical-notes.svg",
+          "sha256": "9f5612d0a050f5d315568a17a927bb215d9cbdb188ede0e596802e060c864bf8",
+          "source": "src/apps/scalable/gnome-music.svg",
+          "resolvedSource": "src/apps/scalable/gnome-music.svg"
+        }
+      }
+    },
+    "code-slash": {
+      "name": "visual-studio-code",
+      "packs": {
+        "macos": {
+          "file": "macos/code-slash.svg",
+          "sha256": "1db98ffb990dfb59c3f1760ed72b11c902b7bedd12be9da54d70f2be3aa0c42e",
+          "source": "src/apps/scalable/visual-studio-code.svg",
+          "resolvedSource": "src/apps/scalable/visual-studio-code.svg"
+        }
+      }
+    },
+    "newspaper": {
+      "name": "internet-news-reader",
+      "packs": {
+        "macos": {
+          "file": "macos/newspaper.svg",
+          "sha256": "4f1ecc82f238139a4b68f1eeb1aac844f900f116a76d55f7d763f013e43fd6fe",
+          "source": "src/apps/scalable/internet-news-reader.svg",
+          "resolvedSource": "src/apps/scalable/internet-news-reader.svg"
+        }
+      }
+    },
+    "globe": {
+      "name": "web-browser",
+      "packs": {
+        "macos": {
+          "file": "macos/globe.svg",
+          "sha256": "4a70d3d45951a792a27a9f9ab779b68e7d1e13a23f2bf137d078fd2b021e19bf",
+          "source": "src/apps/scalable/web-browser.svg",
+          "resolvedSource": "src/apps/scalable/web-browser.svg"
+        }
+      }
+    },
+    "calendar": {
+      "name": "calendar",
+      "packs": {
+        "macos": {
+          "file": "macos/calendar.svg",
+          "sha256": "6be35b264380ca9bec88ed12f093115c3a6c27649907deb98d092ad019848cec",
+          "source": "src/apps/scalable/calendar.svg",
+          "resolvedSource": "src/apps/scalable/calendar.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/calendar.png",
+          "sha256": "3b50637bf2c68a2b33dfcd0ddf727418add996d66fb8caae4daf8868a32e4641",
+          "source": "app/src/main/assets/lawnicons/masks/themed_icon_calendar_31.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/themed_icon_calendar_31.png"
+        }
+      }
+    },
+    "document-text": {
+      "name": "libreoffice-writer",
+      "packs": {
+        "macos": {
+          "file": "macos/document-text.svg",
+          "sha256": "22f04cadcf16fb702b8a60de6b3e5138edd4f8a6970cc560f9e903d889d66c23",
+          "source": "src/apps/scalable/libreoffice-writer.svg",
+          "resolvedSource": "src/apps/scalable/libreoffice-writer.svg"
+        },
+        "oneui": {
+          "file": "oneui/document-text.svg",
+          "sha256": "bf4f93e4a64b42ac9ed0899c2c5ef3974a80956590e67ee9e90927327e7c6c78",
+          "source": "svg/google.docs.svg",
+          "resolvedSource": "svg/google.docs.svg"
+        }
+      }
+    },
+    "cloud": {
+      "name": "google-drive",
+      "packs": {
+        "macos": {
+          "file": "macos/cloud.svg",
+          "sha256": "fff38b5b39111a05043aa08d027e468558aed68d0e77ce251b1c0495a9515ade",
+          "source": "src/apps/scalable/google-drive.svg",
+          "resolvedSource": "src/apps/scalable/google-drive.svg"
+        },
+        "oneui": {
+          "file": "oneui/cloud.svg",
+          "sha256": "e7138f657f7ed464838242e72d7670f6de786fe435e6a711828df9a8402af07c",
+          "source": "svg/google.drive.svg",
+          "resolvedSource": "svg/google.drive.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/cloud.png",
+          "sha256": "d84cd8c59f3908107a02b5ed961b9eeeb80dc5ddd375c05f349fdb3c6faa9180",
+          "source": "app/src/main/assets/lawnicons/masks/google_drive.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/google_drive.png"
+        }
+      }
+    },
+    "construct": {
+      "name": "preferences-system",
+      "packs": {
+        "macos": {
+          "file": "macos/construct.svg",
+          "sha256": "6b112edac87fe35b127206326e76f4a58e258bcfc2b2dfe0f1f661fef8bef20b",
+          "source": "src/apps/scalable/preferences-system.svg",
+          "resolvedSource": "src/apps/scalable/preferences-system.svg"
+        }
+      }
+    },
+    "oneui-99group-rumah123": {
+      "name": "99group.rumah123",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-99group-rumah123.svg",
+          "sha256": "61a9f1616917a2a6bd6c21685d7a6008b88434081eb52b69d429ffd5522124be",
+          "source": "svg/99group.rumah123.svg",
+          "resolvedSource": "svg/99group.rumah123.svg"
+        }
+      }
+    },
+    "oneui-astra-olx": {
+      "name": "astra.olx",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-astra-olx.svg",
+          "sha256": "824909dc6299dd41594e70c1c39d44d971390722e41bbb3cedce798991f7deb0",
+          "source": "svg/astra.olx.svg",
+          "resolvedSource": "svg/astra.olx.svg"
+        }
+      }
+    },
+    "oneui-bardi-bardi": {
+      "name": "bardi.bardi",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-bardi-bardi.svg",
+          "sha256": "4e3478a8d647abf941da84f926bbf3be49edf69b554bb6dc4dd9dcb5bcf22774",
+          "source": "svg/bardi.bardi.svg",
+          "resolvedSource": "svg/bardi.bardi.svg"
+        }
+      }
+    },
+    "oneui-bca-bca-syariah": {
+      "name": "bca.bca-syariah",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-bca-bca-syariah.svg",
+          "sha256": "2de839dd71f0832a5eee506e5e444967bc7b2e56bfc97d2eda577696163adde6",
+          "source": "svg/bca.bca-syariah.svg",
+          "resolvedSource": "svg/bca.bca-syariah.svg"
+        }
+      }
+    },
+    "oneui-betafish-adblock-samsung": {
+      "name": "betafish.adblock-samsung",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-betafish-adblock-samsung.svg",
+          "sha256": "522e9cae038b6bbc1e8f38971b02e8b50191eecaeb643207527a46f4398d3a67",
+          "source": "svg/betafish.adblock-samsung.svg",
+          "resolvedSource": "svg/betafish.adblock-samsung.svg"
+        }
+      }
+    },
+    "oneui-bibittumbuhbersama-bibit": {
+      "name": "bibittumbuhbersama.bibit",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-bibittumbuhbersama-bibit.svg",
+          "sha256": "5dbd79d217bc43798ef67845b0b7ee0530fbb6a0132d81caed4052e1a028675e",
+          "source": "svg/bibittumbuhbersama.bibit.svg",
+          "resolvedSource": "svg/bibittumbuhbersama.bibit.svg"
+        }
+      }
+    },
+    "oneui-bobobox-bobobox": {
+      "name": "bobobox.bobobox",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-bobobox-bobobox.svg",
+          "sha256": "29b4d90ab8f959716093f688182a20cc7599d92bcc71b844e092131adf791031",
+          "source": "svg/bobobox.bobobox.svg",
+          "resolvedSource": "svg/bobobox.bobobox.svg"
+        }
+      }
+    },
+    "oneui-bpjs-mobile-jkn": {
+      "name": "bpjs.mobile-jkn",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-bpjs-mobile-jkn.svg",
+          "sha256": "31ab9a485130c37122fc1f8577e0be776eb5f5ad18ecb4bced5ec752d2537dc9",
+          "source": "svg/bpjs.mobile-jkn.svg",
+          "resolvedSource": "svg/bpjs.mobile-jkn.svg"
+        }
+      }
+    },
+    "oneui-bri-brimo": {
+      "name": "bri.brimo",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-bri-brimo.svg",
+          "sha256": "243a5c60b3ca98ab121f5503ba4591c1173a831f8bc4c956ca78d5568f0c2cec",
+          "source": "svg/bri.brimo.svg",
+          "resolvedSource": "svg/bri.brimo.svg"
+        }
+      }
+    },
+    "oneui-bytedance-capcut": {
+      "name": "bytedance.capcut",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-bytedance-capcut.svg",
+          "sha256": "bbd1233a918e399979c30d7cca2a4e746e60c8f56f047d465cd1d754bd3f5ef9",
+          "source": "svg/bytedance.capcut.svg",
+          "resolvedSource": "svg/bytedance.capcut.svg"
+        }
+      }
+    },
+    "oneui-bytedance-tiktok": {
+      "name": "bytedance.tiktok",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-bytedance-tiktok.svg",
+          "sha256": "f6162a83b8a9c0af96ffcbc924c563e3e1a5a4d0208d7001af2da844f1ec07de",
+          "source": "svg/bytedance.tiktok.svg",
+          "resolvedSource": "svg/bytedance.tiktok.svg"
+        }
+      }
+    },
+    "oneui-cove-cove": {
+      "name": "cove.cove",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-cove-cove.svg",
+          "sha256": "3c3221ca86a820ba7f4d3e71d674ce70e5cbd75c54c0e5df546df1ab1d8d7bf1",
+          "source": "svg/cove.cove.svg",
+          "resolvedSource": "svg/cove.cove.svg"
+        }
+      }
+    },
+    "oneui-dongdigital-brickmania": {
+      "name": "dongdigital.brickmania",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-dongdigital-brickmania.svg",
+          "sha256": "825b336b541c6e9d8463283d68bc5f117e2ab68877707a29d9e5932216d4b397",
+          "source": "svg/dongdigital.brickmania.svg",
+          "resolvedSource": "svg/dongdigital.brickmania.svg"
+        }
+      }
+    },
+    "oneui-fdc-fdcdentalclinic": {
+      "name": "fdc.fdcdentalclinic",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-fdc-fdcdentalclinic.svg",
+          "sha256": "35220b56f0db3d06722c88e2a72943fd3369f522c5d655794c3e168376b63883",
+          "source": "svg/fdc.fdcdentalclinic.svg",
+          "resolvedSource": "svg/fdc.fdcdentalclinic.svg"
+        }
+      }
+    },
+    "oneui-fliptech-flip": {
+      "name": "fliptech.flip",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-fliptech-flip.svg",
+          "sha256": "e134191d4c20c6dd7804ccfaae0ffa8a983c15358950e535ec6874ae5e656254",
+          "source": "svg/fliptech.flip.svg",
+          "resolvedSource": "svg/fliptech.flip.svg"
+        }
+      }
+    },
+    "oneui-google-gboard": {
+      "name": "google.gboard",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-google-gboard.svg",
+          "sha256": "33a3ca59071fabef31f5d8cb0d858b9ad8142142fa0b2267a96f4abc207df018",
+          "source": "svg/google.gboard.svg",
+          "resolvedSource": "svg/google.gboard.svg"
+        }
+      }
+    },
+    "sparkles": {
+      "name": "google.gemini",
+      "packs": {
+        "oneui": {
+          "file": "oneui/sparkles.svg",
+          "sha256": "c3b107af80828bfbb0e2780ecbbfbf56957b6060a8666b4bb61ff5291bf0fef5",
+          "source": "svg/google.gemini.svg",
+          "resolvedSource": "svg/google.gemini.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/sparkles.png",
+          "sha256": "b0660f05df10964020876e74c15746a3ed0a5aab8080b5e290c0e14b597888c5",
+          "source": "app/src/main/assets/lawnicons/masks/google_gemini.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/google_gemini.png"
+        }
+      }
+    },
+    "logo-google": {
+      "name": "google.google",
+      "packs": {
+        "oneui": {
+          "file": "oneui/logo-google.svg",
+          "sha256": "af5ba37f22a318cbc1f891280c3f70a751d854c60dd9411e3e2204544bb0607c",
+          "source": "svg/google.google.svg",
+          "resolvedSource": "svg/google.google.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/logo-google.png",
+          "sha256": "21a0be02e564e45c992b08c9f20134a22dfbc49837891f427071fb66cc5a6805",
+          "source": "app/src/main/assets/lawnicons/masks/google.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/google.png"
+        }
+      }
+    },
+    "oneui-google-meet": {
+      "name": "google.meet",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-google-meet.svg",
+          "sha256": "30b201e82570f2709c8dd49cf481ecf228416130b39767e4298da9623c31dae0",
+          "source": "svg/google.meet.svg",
+          "resolvedSource": "svg/google.meet.svg"
+        }
+      }
+    },
+    "app-play-games": {
+      "name": "google.play-games",
+      "packs": {
+        "oneui": {
+          "file": "oneui/app-play-games.svg",
+          "sha256": "ccb83088eabc132a9c84b2c2360561c7662e5f64116a811db9af613c21ecef63",
+          "source": "svg/google.play-games.svg",
+          "resolvedSource": "svg/google.play-games.svg"
+        }
+      }
+    },
+    "oneui-google-play-store": {
+      "name": "google.play-store",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-google-play-store.svg",
+          "sha256": "43c3108e6b8dd6e5031ec28e79160434a295c4d6d75d3749f1c48869d4744749",
+          "source": "svg/google.play-store.svg",
+          "resolvedSource": "svg/google.play-store.svg"
+        }
+      }
+    },
+    "oneui-google-slides": {
+      "name": "google.slides",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-google-slides.svg",
+          "sha256": "5733e9a3e79599faaa3e9cb2b67519ca57fa1c9d73e6befbe1abde73345df2fd",
+          "source": "svg/google.slides.svg",
+          "resolvedSource": "svg/google.slides.svg"
+        }
+      }
+    },
+    "oneui-google-spreadsheet": {
+      "name": "google.spreadsheet",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-google-spreadsheet.svg",
+          "sha256": "5a5c4e2bfcfb301fe7c54d4a9e959ffebb081c570426193e6e6488fabf25af3a",
+          "source": "svg/google.spreadsheet.svg",
+          "resolvedSource": "svg/google.spreadsheet.svg"
+        }
+      }
+    },
+    "oneui-google-ytmusic": {
+      "name": "google.ytmusic",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-google-ytmusic.svg",
+          "sha256": "f8db04b27895d93e92a4d8c69cbf3a941fe0677c853407574a90dfa48e963190",
+          "source": "svg/google.ytmusic.svg",
+          "resolvedSource": "svg/google.ytmusic.svg"
+        }
+      }
+    },
+    "oneui-goto-gojek": {
+      "name": "goto.gojek",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-goto-gojek.svg",
+          "sha256": "c693658b2e17afa7eb744c9fd5ee44ffbd0a09276b1544102ee61adc207d40d5",
+          "source": "svg/goto.gojek.svg",
+          "resolvedSource": "svg/goto.gojek.svg"
+        }
+      }
+    },
+    "oneui-goto-gopay": {
+      "name": "goto.gopay",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-goto-gopay.svg",
+          "sha256": "49663a483f1ca00fa142c309f7ee605bcacd3c57ddb031d2bfa62a570f7d1917",
+          "source": "svg/goto.gopay.svg",
+          "resolvedSource": "svg/goto.gopay.svg"
+        }
+      }
+    },
+    "oneui-goto-jago": {
+      "name": "goto.jago",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-goto-jago.svg",
+          "sha256": "6180e62c3beda39f82ff9e3ce28cc05961abbb9ddbb7e9025d749fdfc4970259",
+          "source": "svg/goto.jago.svg",
+          "resolvedSource": "svg/goto.jago.svg"
+        }
+      }
+    },
+    "oneui-goto-tokopedia": {
+      "name": "goto.tokopedia",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-goto-tokopedia.svg",
+          "sha256": "f52202c64fde51b2a56c8840b17de043d1e151d0158473f772595651922afc7b",
+          "source": "svg/goto.tokopedia.svg",
+          "resolvedSource": "svg/goto.tokopedia.svg"
+        }
+      }
+    },
+    "oneui-grab-grab": {
+      "name": "grab.grab",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-grab-grab.svg",
+          "sha256": "a607a7c2fa1951127785bbbe98928fa7219e08c903137d40bdbecbc43693cb52",
+          "source": "svg/grab.grab.svg",
+          "resolvedSource": "svg/grab.grab.svg"
+        }
+      }
+    },
+    "oneui-halodoc-halodoc": {
+      "name": "halodoc.halodoc",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-halodoc-halodoc.svg",
+          "sha256": "dd0c1dde9050cf2b10fec8eaa230f5139cafb43106e3927f7d4e2c701794909a",
+          "source": "svg/halodoc.halodoc.svg",
+          "resolvedSource": "svg/halodoc.halodoc.svg"
+        }
+      }
+    },
+    "oneui-ikea-ikea": {
+      "name": "ikea.ikea",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-ikea-ikea.svg",
+          "sha256": "ed1db7d77e2d0233dd1b7c58e3f70e547261da1537c12136e144949d853502fe",
+          "source": "svg/ikea.ikea.svg",
+          "resolvedSource": "svg/ikea.ikea.svg"
+        }
+      }
+    },
+    "oneui-imigrasi-m-paspor": {
+      "name": "imigrasi.m-paspor",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-imigrasi-m-paspor.svg",
+          "sha256": "7421719554e6c9e76759159d4a9dc935306b9d55c30d1bfcc6c8c999866530b5",
+          "source": "svg/imigrasi.m-paspor.svg",
+          "resolvedSource": "svg/imigrasi.m-paspor.svg"
+        }
+      }
+    },
+    "oneui-indopremier-ipot": {
+      "name": "indopremier.ipot",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-indopremier-ipot.svg",
+          "sha256": "71280a5149a82e055f00a217c08e09710e8090b0a690ab9f1377affe44b5004f",
+          "source": "svg/indopremier.ipot.svg",
+          "resolvedSource": "svg/indopremier.ipot.svg"
+        }
+      }
+    },
+    "oneui-jayadigital-fithub": {
+      "name": "jayadigital.fithub",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-jayadigital-fithub.svg",
+          "sha256": "5fe560788e98eece59d2da8658a7a0155793ca53bc5b61ed1337dc00151b8364",
+          "source": "svg/jayadigital.fithub.svg",
+          "resolvedSource": "svg/jayadigital.fithub.svg"
+        }
+      }
+    },
+    "oneui-kai-access": {
+      "name": "kai.access",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-kai-access.svg",
+          "sha256": "0bda5fa5717befce07cab339611a47e5aa16d7b514184f7f3c613e3ec20ffb35",
+          "source": "svg/kai.access.svg",
+          "resolvedSource": "svg/kai.access.svg"
+        }
+      }
+    },
+    "oneui-kemkes-satusehat": {
+      "name": "kemkes.satusehat",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-kemkes-satusehat.svg",
+          "sha256": "6502b82ec871168797bd335f17ff0cc070d790af175e7f98d4bc1318fc9db424",
+          "source": "svg/kemkes.satusehat.svg",
+          "resolvedSource": "svg/kemkes.satusehat.svg"
+        }
+      }
+    },
+    "oneui-kodelokus-quranku": {
+      "name": "kodelokus.quranku",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-kodelokus-quranku.svg",
+          "sha256": "dd7e5776824fd0ab668740b3f08e477c04dbc10d76589debbe7d3cb9f1f604d6",
+          "source": "svg/kodelokus.quranku.svg",
+          "resolvedSource": "svg/kodelokus.quranku.svg"
+        }
+      }
+    },
+    "oneui-kodelokus-shalatku": {
+      "name": "kodelokus.shalatku",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-kodelokus-shalatku.svg",
+          "sha256": "a4ed26b7eb237a95ccc76706803ec52462622bc7188102aa706863934be3201e",
+          "source": "svg/kodelokus.shalatku.svg",
+          "resolvedSource": "svg/kodelokus.shalatku.svg"
+        }
+      }
+    },
+    "oneui-locketlabs-locket": {
+      "name": "locketlabs.locket",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-locketlabs-locket.svg",
+          "sha256": "112cf056ce24bbeb35a3b4a1c12257151dfde89f4eb2adf44fa7da7c7f5d1194",
+          "source": "svg/locketlabs.locket.svg",
+          "resolvedSource": "svg/locketlabs.locket.svg"
+        }
+      }
+    },
+    "oneui-meta-messenger": {
+      "name": "meta.messenger",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-meta-messenger.svg",
+          "sha256": "1ca0be429c581092e6b17d7e67194f6f1d8ee5ea0e23a9fccb025cae7379045a",
+          "source": "svg/meta.messenger.svg",
+          "resolvedSource": "svg/meta.messenger.svg"
+        }
+      }
+    },
+    "oneui-meta-threads": {
+      "name": "meta.threads",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-meta-threads.svg",
+          "sha256": "1c5dcfa38e42ae6f97f734077b5b81095ee4a436f12d564f2cfab9cf5f14a536",
+          "source": "svg/meta.threads.svg",
+          "resolvedSource": "svg/meta.threads.svg"
+        }
+      }
+    },
+    "oneui-microsoft-365": {
+      "name": "microsoft.365",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-microsoft-365.svg",
+          "sha256": "796d6f0f9c17f5f185f59f87b26c3545c176ad2e3fdc0f18defae28356166dea",
+          "source": "svg/microsoft.365.svg",
+          "resolvedSource": "svg/microsoft.365.svg"
+        }
+      }
+    },
+    "oneui-microsoft-authenticator": {
+      "name": "microsoft.authenticator",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-microsoft-authenticator.svg",
+          "sha256": "c664b13b0089120a737487b664bae8d7b8b6683b9a53e0eb5d15bf6709fa5d8d",
+          "source": "svg/microsoft.authenticator.svg",
+          "resolvedSource": "svg/microsoft.authenticator.svg"
+        }
+      }
+    },
+    "app-excel": {
+      "name": "microsoft.excel",
+      "packs": {
+        "oneui": {
+          "file": "oneui/app-excel.svg",
+          "sha256": "02abe4671ed0792839498d4fb8ed42474a47c0200de6d987c53797b0815449ad",
+          "source": "svg/microsoft.excel.svg",
+          "resolvedSource": "svg/microsoft.excel.svg"
+        }
+      }
+    },
+    "oneui-microsoft-onedrive": {
+      "name": "microsoft.onedrive",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-microsoft-onedrive.svg",
+          "sha256": "14091c8448b27d919f998d29f9ff6835e6fdf9c41c5f5c1fc3c8f342f40801d8",
+          "source": "svg/microsoft.onedrive.svg",
+          "resolvedSource": "svg/microsoft.onedrive.svg"
+        }
+      }
+    },
+    "oneui-microsoft-onenote": {
+      "name": "microsoft.onenote",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-microsoft-onenote.svg",
+          "sha256": "0f1d46609e45a8009ca133b57808a299fc261bb3a638d3f8fbbac3e378e445e3",
+          "source": "svg/microsoft.onenote.svg",
+          "resolvedSource": "svg/microsoft.onenote.svg"
+        }
+      }
+    },
+    "app-outlook": {
+      "name": "microsoft.outlook",
+      "packs": {
+        "oneui": {
+          "file": "oneui/app-outlook.svg",
+          "sha256": "e33be2eaf63a03236eedbb6a49dbc16f49b721e1369737d950c39c09ef0cebd7",
+          "source": "svg/microsoft.outlook.svg",
+          "resolvedSource": "svg/microsoft.outlook.svg"
+        }
+      }
+    },
+    "oneui-microsoft-phone-link": {
+      "name": "microsoft.phone-link",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-microsoft-phone-link.svg",
+          "sha256": "54018918f070a2e0047fa547b91c36d4c7f1102f9beca96e4ac76547a46c2f22",
+          "source": "svg/microsoft.phone-link.svg",
+          "resolvedSource": "svg/microsoft.phone-link.svg"
+        }
+      }
+    },
+    "app-powerpoint": {
+      "name": "microsoft.power-point",
+      "packs": {
+        "oneui": {
+          "file": "oneui/app-powerpoint.svg",
+          "sha256": "a500f92d11bbeae78b6df4e277f0216e524a0e64ae1b20f5f49fde0579418050",
+          "source": "svg/microsoft.power-point.svg",
+          "resolvedSource": "svg/microsoft.power-point.svg"
+        }
+      }
+    },
+    "app-teams": {
+      "name": "microsoft.teams",
+      "packs": {
+        "oneui": {
+          "file": "oneui/app-teams.svg",
+          "sha256": "918d7c9e0f9ab998e911932f24f36e839f8718e2044277bf24c1803d60c2b400",
+          "source": "svg/microsoft.teams.svg",
+          "resolvedSource": "svg/microsoft.teams.svg"
+        }
+      }
+    },
+    "app-word": {
+      "name": "microsoft.word",
+      "packs": {
+        "oneui": {
+          "file": "oneui/app-word.svg",
+          "sha256": "98e4ddfb298b6aca305b7bb081973164b5b780a0a73e0e6801dc1ade4264077e",
+          "source": "svg/microsoft.word.svg",
+          "resolvedSource": "svg/microsoft.word.svg"
+        }
+      }
+    },
+    "oneui-moontoon-mobile-legends": {
+      "name": "moontoon.mobile-legends",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-moontoon-mobile-legends.svg",
+          "sha256": "96b242db395b0198c6e61050ba7af498b538b8998604083db8647c9fff1b07fe",
+          "source": "svg/moontoon.mobile-legends.svg",
+          "resolvedSource": "svg/moontoon.mobile-legends.svg"
+        }
+      }
+    },
+    "oneui-naver-line": {
+      "name": "naver.line",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-naver-line.svg",
+          "sha256": "3217ddc3e2b2975635ad73f41e67fc73543a0bec72f7f32e269b828e466f274f",
+          "source": "svg/naver.line.svg",
+          "resolvedSource": "svg/naver.line.svg"
+        }
+      }
+    },
+    "app-notion": {
+      "name": "notionlabs.notion",
+      "packs": {
+        "oneui": {
+          "file": "oneui/app-notion.svg",
+          "sha256": "0ff49b7d47932ea82579b7b37ecfbb4754ca77ee935854d09c221bfbacc0bccc",
+          "source": "svg/notionlabs.notion.svg",
+          "resolvedSource": "svg/notionlabs.notion.svg"
+        }
+      }
+    },
+    "oneui-nu-nuonline": {
+      "name": "nu.nuonline",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-nu-nuonline.svg",
+          "sha256": "d6529e7552cab191c57799c0715e4297024d290ed261e7949e59deabe37787bb",
+          "source": "svg/nu.nuonline.svg",
+          "resolvedSource": "svg/nu.nuonline.svg"
+        }
+      }
+    },
+    "oneui-nusantarasejahtera-mtix": {
+      "name": "nusantarasejahtera.mtix",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-nusantarasejahtera-mtix.svg",
+          "sha256": "899163b9f724db868279da713817738bba188dd279672c0543a0409acde8d076",
+          "source": "svg/nusantarasejahtera.mtix.svg",
+          "resolvedSource": "svg/nusantarasejahtera.mtix.svg"
+        }
+      }
+    },
+    "app-chatgpt": {
+      "name": "openai.chatgpt",
+      "packs": {
+        "oneui": {
+          "file": "oneui/app-chatgpt.svg",
+          "sha256": "b565fa2473ed49e84b4b6d457f163301319317966100f5cb808c462e626b9dd0",
+          "source": "svg/openai.chatgpt.svg",
+          "resolvedSource": "svg/openai.chatgpt.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/app-chatgpt.png",
+          "sha256": "10a885a4cc963cf9685035cadcfd3cea69e0b9f30c59c7fadf1971b0a7f58981",
+          "source": "app/src/main/assets/lawnicons/masks/chatgpt.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/chatgpt.png"
+        }
+      }
+    },
+    "oneui-optimisticoder-notoneuiiconpack": {
+      "name": "optimisticoder.notoneuiiconpack",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-optimisticoder-notoneuiiconpack.svg",
+          "sha256": "ef807965e6ffd1124c8027d5e14b99f56d0fa25b7c1f93ea7893eb0f9db40e60",
+          "source": "svg/optimisticoder.notoneuiiconpack.svg",
+          "resolvedSource": "svg/optimisticoder.notoneuiiconpack.svg"
+        }
+      }
+    },
+    "oneui-pemprovjabar-sapawarga": {
+      "name": "pemprovjabar.sapawarga",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-pemprovjabar-sapawarga.svg",
+          "sha256": "9b7d799de7546667b978b8fbb7823268a976ff95c588eb2837ec7005680c2ffe",
+          "source": "svg/pemprovjabar.sapawarga.svg",
+          "resolvedSource": "svg/pemprovjabar.sapawarga.svg"
+        }
+      }
+    },
+    "oneui-pln-plnmobile": {
+      "name": "pln.plnmobile",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-pln-plnmobile.svg",
+          "sha256": "3baf5b4d1939e0a27d96880a49a0ef61625103b8be427849c0af07b75fae0748",
+          "source": "svg/pln.plnmobile.svg",
+          "resolvedSource": "svg/pln.plnmobile.svg"
+        }
+      }
+    },
+    "oneui-shell-shell": {
+      "name": "shell.shell",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-shell-shell.svg",
+          "sha256": "c4814a210d1fe80ec16cb0b5d937d6cbd96a126620d3272347a755e20c8be38c",
+          "source": "svg/shell.shell.svg",
+          "resolvedSource": "svg/shell.shell.svg"
+        }
+      }
+    },
+    "oneui-shopee-shopee-1": {
+      "name": "shopee.shopee-1",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-shopee-shopee-1.svg",
+          "sha256": "92dafc8597b76498ec65bf3cd204752affd197bf0367e89544488fbb12673678",
+          "source": "svg/shopee.shopee-1.svg",
+          "resolvedSource": "svg/shopee.shopee-1.svg"
+        }
+      }
+    },
+    "oneui-shopee-shopee": {
+      "name": "shopee.shopee",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-shopee-shopee.svg",
+          "sha256": "65d6c624db3b018afdba3832af41982e88bd57b65a5d3cd26ff19586262011d7",
+          "source": "svg/shopee.shopee.svg",
+          "resolvedSource": "svg/shopee.shopee.svg"
+        }
+      }
+    },
+    "app-telegram": {
+      "name": "telegram.telegram",
+      "packs": {
+        "oneui": {
+          "file": "oneui/app-telegram.svg",
+          "sha256": "a4452e679142980758c9f8451b04a52e6fd9affeabc85db013c5b451ac762ea7",
+          "source": "svg/telegram.telegram.svg",
+          "resolvedSource": "svg/telegram.telegram.svg"
+        },
+        "hyperos": {
+          "file": "hyperos/app-telegram.png",
+          "sha256": "5dab68a207ed17bc500110ce5610463e4156c2c8d1fc81a245d682baaff0e0fd",
+          "source": "app/src/main/assets/lawnicons/masks/telegram.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/telegram.png"
+        }
+      }
+    },
+    "oneui-telkom-mytelkomsel": {
+      "name": "telkom.mytelkomsel",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-telkom-mytelkomsel.svg",
+          "sha256": "71bbd263dbcbabe572254c54d5695b8f8234b15780c49a5b2f3283b0644a2171",
+          "source": "svg/telkom.mytelkomsel.svg",
+          "resolvedSource": "svg/telkom.mytelkomsel.svg"
+        }
+      }
+    },
+    "oneui-termius-termius": {
+      "name": "termius.termius",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-termius-termius.svg",
+          "sha256": "8afbd7313f620a2d9cafa47f1db575a01b799dce60ea8fe19e13e94d463a3e1c",
+          "source": "svg/termius.termius.svg",
+          "resolvedSource": "svg/termius.termius.svg"
+        }
+      }
+    },
+    "oneui-ubiquiti-vn": {
+      "name": "ubiquiti.vn",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-ubiquiti-vn.svg",
+          "sha256": "e8c9cf6ab3a18a7675b81f92da5828fa7705c8b4484b53ae7ef726934616ccf3",
+          "source": "svg/ubiquiti.vn.svg",
+          "resolvedSource": "svg/ubiquiti.vn.svg"
+        }
+      }
+    },
+    "oneui-udemy-udemy": {
+      "name": "udemy.udemy",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-udemy-udemy.svg",
+          "sha256": "b753613d77e40044216a50f9418252ce012dba6dc4f144f49cb9c17b2549c4e1",
+          "source": "svg/udemy.udemy.svg",
+          "resolvedSource": "svg/udemy.udemy.svg"
+        }
+      }
+    },
+    "oneui-vikoco-sticker-maker": {
+      "name": "vikoco.sticker-maker",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-vikoco-sticker-maker.svg",
+          "sha256": "b19c8309d6ecc346a05e0b98ac14ca66a11b247a30e8dc4f6f82e528eeacc9b1",
+          "source": "svg/vikoco.sticker-maker.svg",
+          "resolvedSource": "svg/vikoco.sticker-maker.svg"
+        }
+      }
+    },
+    "oneui-xcorp-x": {
+      "name": "xcorp.x",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-xcorp-x.svg",
+          "sha256": "e75275a9de90bc9b73777933ed7ec99f5ac746a1a30dbfdbe63fd16dd436e0fe",
+          "source": "svg/xcorp.x.svg",
+          "resolvedSource": "svg/xcorp.x.svg"
+        }
+      }
+    },
+    "oneui-zoom-zoom": {
+      "name": "zoom.zoom",
+      "packs": {
+        "oneui": {
+          "file": "oneui/oneui-zoom-zoom.svg",
+          "sha256": "d508e5d0de482c26b65bbb4a7c572faefcc1efc1774ed28e901530c1867f7a2b",
+          "source": "svg/zoom.zoom.svg",
+          "resolvedSource": "svg/zoom.zoom.svg"
+        }
+      }
+    },
+    "hyper-alipay": {
+      "name": "alipay",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-alipay.png",
+          "sha256": "6dbf0edba1719c673e923e308068c4eba0e445c39c7ce2cbe498377c3c15fcf8",
+          "source": "app/src/main/assets/lawnicons/masks/alipay.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/alipay.png"
+        }
+      }
+    },
+    "hyper-amap": {
+      "name": "amap",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-amap.png",
+          "sha256": "ca16ff5af354715586986bc45b4b75354f9c0b78615c9dfd03ee5168f338b698",
+          "source": "app/src/main/assets/lawnicons/masks/amap.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/amap.png"
+        }
+      }
+    },
+    "hyper-ayugram": {
+      "name": "ayugram",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-ayugram.png",
+          "sha256": "d89cc1f5f39e1ab832ff00348ecf904be13f38618505a05c2cf29c4a20d90be5",
+          "source": "app/src/main/assets/lawnicons/masks/ayugram.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/ayugram.png"
+        }
+      }
+    },
+    "hyper-baidu-netdisk": {
+      "name": "baidu netdisk",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-baidu-netdisk.png",
+          "sha256": "1773435a462359956d76f423bba581324d88dc47b20e0e3c3aaf049c7054c367",
+          "source": "app/src/main/assets/lawnicons/masks/baidu_netdisk.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/baidu_netdisk.png"
+        }
+      }
+    },
+    "hyper-bilibili": {
+      "name": "bilibili",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-bilibili.png",
+          "sha256": "e774cf493c58c4c1bb711e2681ae04847858c5f437c1d8ec2ec3669587f2eefb",
+          "source": "app/src/main/assets/lawnicons/masks/bilibili.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/bilibili.png"
+        }
+      }
+    },
+    "hyper-blue-archive": {
+      "name": "blue archive",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-blue-archive.png",
+          "sha256": "92fa62fe3f6c73c69b586b7821f994fab849c81a663e6efddc5c1b8ea641460d",
+          "source": "app/src/main/assets/lawnicons/masks/blue_archive.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/blue_archive.png"
+        }
+      }
+    },
+    "hyper-buff": {
+      "name": "buff",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-buff.png",
+          "sha256": "8daf06ad80e8932d77360f8a6a9b11912aa538d31142cfa1bb73a5bf90879fb8",
+          "source": "app/src/main/assets/lawnicons/masks/buff.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/buff.png"
+        }
+      }
+    },
+    "hyper-china-mobile": {
+      "name": "china mobile",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-china-mobile.png",
+          "sha256": "b27224f6ec55ef5679290584b69d072f6fb41007ebf373b94aa6f3179d72d620",
+          "source": "app/src/main/assets/lawnicons/masks/china_mobile.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/china_mobile.png"
+        }
+      }
+    },
+    "hyper-codex": {
+      "name": "codex",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-codex.png",
+          "sha256": "a2d10fdff67ca51f36ba9d29c766eda3b3d2b8c4115dd87bfa5c328b29e1edbb",
+          "source": "app/src/main/assets/lawnicons/masks/codex.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/codex.png"
+        }
+      }
+    },
+    "hyper-coolapk": {
+      "name": "coolapk",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-coolapk.png",
+          "sha256": "b202758d1dafad224552264fdb97d73d8b184556abfdc101ef684688c02eb21d",
+          "source": "app/src/main/assets/lawnicons/masks/coolapk.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/coolapk.png"
+        }
+      }
+    },
+    "hyper-deepseek": {
+      "name": "deepseek",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-deepseek.png",
+          "sha256": "276c45676933c12ad7f7503a4fd0311e690cd2508351e5c9dbe26560677a6f16",
+          "source": "app/src/main/assets/lawnicons/masks/deepseek.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/deepseek.png"
+        }
+      }
+    },
+    "hyper-ehviewer": {
+      "name": "ehviewer",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-ehviewer.png",
+          "sha256": "adeb013816821a57ce33371f0da64e2ac5353dcb51d3b2c42ce97b6be651e1bf",
+          "source": "app/src/main/assets/lawnicons/masks/ehviewer.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/ehviewer.png"
+        }
+      }
+    },
+    "hyper-ele-me": {
+      "name": "ele me",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-ele-me.png",
+          "sha256": "0bdfc4f192d62d8d55f11b3a0f41fadd26329a54e884d55ce4fb132cdb89356d",
+          "source": "app/src/main/assets/lawnicons/masks/ele_me.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/ele_me.png"
+        }
+      }
+    },
+    "hyper-exteragram": {
+      "name": "exteragram",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-exteragram.png",
+          "sha256": "4ae9c9251dcf40966b09443df799cd8c821f260f1bde46d4f92ccdd15560d70d",
+          "source": "app/src/main/assets/lawnicons/masks/exteragram.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/exteragram.png"
+        }
+      }
+    },
+    "hyper-facebook": {
+      "name": "facebook",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-facebook.png",
+          "sha256": "60641de3d3c02a497a8fdaf678562fa902c616c382a248a436e13934f98195bf",
+          "source": "app/src/main/assets/lawnicons/masks/facebook.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/facebook.png"
+        }
+      }
+    },
+    "hyper-flclash": {
+      "name": "flclash",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-flclash.png",
+          "sha256": "5937a7d503c30e7be5e4796d983d3676952aaefa5e96bb12c74b1163f2f7c7b2",
+          "source": "app/src/main/assets/lawnicons/masks/flclash.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/flclash.png"
+        }
+      }
+    },
+    "hyper-gboard": {
+      "name": "gboard",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-gboard.png",
+          "sha256": "859576cc67b970c4aec0faa114f4b24fa00f51616c40ba520515eeb858122c47",
+          "source": "app/src/main/assets/lawnicons/masks/gboard.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/gboard.png"
+        }
+      }
+    },
+    "hyper-generic-clock": {
+      "name": "generic clock",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-generic-clock.png",
+          "sha256": "33a732ee4d469102ae3346e3ad5eec2d999d783260f663f251d721e07782a8b1",
+          "source": "app/src/main/assets/lawnicons/masks/generic_clock.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_clock.png"
+        }
+      }
+    },
+    "hyper-generic-compass": {
+      "name": "generic compass",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-generic-compass.png",
+          "sha256": "339f749694ff930b98ab8023561a141d9d583a3901d5ca66c9c15532a1e18d2e",
+          "source": "app/src/main/assets/lawnicons/masks/generic_compass.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_compass.png"
+        }
+      }
+    },
+    "hyper-generic-dialer": {
+      "name": "generic dialer",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-generic-dialer.png",
+          "sha256": "5296b981adcd3293881fde37b8bf17c2f0fe6207a046835f5e46e57de1f7756d",
+          "source": "app/src/main/assets/lawnicons/masks/generic_dialer.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_dialer.png"
+        }
+      }
+    },
+    "hyper-generic-download-arrow": {
+      "name": "generic download arrow",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-generic-download-arrow.png",
+          "sha256": "4700ed0f40cc59989d89750460030b3d31680e94d82e2b734abdf7b7bc273e65",
+          "source": "app/src/main/assets/lawnicons/masks/generic_download_arrow.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_download_arrow.png"
+        }
+      }
+    },
+    "hyper-generic-voice-recorder-waves": {
+      "name": "generic voice recorder waves",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-generic-voice-recorder-waves.png",
+          "sha256": "9f988cb2d608ae86270266f9268b729e173d49788aa152d9b104fb28f37169e1",
+          "source": "app/src/main/assets/lawnicons/masks/generic_voice_recorder_waves.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/generic_voice_recorder_waves.png"
+        }
+      }
+    },
+    "hyper-geogebra-calculator-suite": {
+      "name": "geogebra calculator suite",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-geogebra-calculator-suite.png",
+          "sha256": "ee03423b3cba768926d699080180b3769a01596885ae13d64af3ff4ac3246a45",
+          "source": "app/src/main/assets/lawnicons/masks/geogebra_calculator_suite.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/geogebra_calculator_suite.png"
+        }
+      }
+    },
+    "hyper-getapps": {
+      "name": "getapps",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-getapps.png",
+          "sha256": "9df3224e076673edb56d3ec9cb7a3934437842ea5b977133941aa0f11f3eed22",
+          "source": "app/src/main/assets/lawnicons/masks/getapps.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/getapps.png"
+        }
+      }
+    },
+    "hyper-google-authenticator": {
+      "name": "google authenticator",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-google-authenticator.png",
+          "sha256": "8fe88acbf5388a799b94c6c9c7d688a2cc3e0e347f2f51667ae72ce758f69ec6",
+          "source": "app/src/main/assets/lawnicons/masks/google_authenticator.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/google_authenticator.png"
+        }
+      }
+    },
+    "hyper-google-contacts": {
+      "name": "google contacts",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-google-contacts.png",
+          "sha256": "a94565e999953df2e08373148c3f4bd4f09dec4ce0b34a0445776ed113860e30",
+          "source": "app/src/main/assets/lawnicons/masks/google_contacts.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/google_contacts.png"
+        }
+      }
+    },
+    "hyper-google-photos": {
+      "name": "google photos",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-google-photos.png",
+          "sha256": "6d42dd4cf462d3c8cdc9c37d03b3174bd5d1212b7ccf9706747ad83337ed0e98",
+          "source": "app/src/main/assets/lawnicons/masks/google_photos.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/google_photos.png"
+        }
+      }
+    },
+    "hyper-idle-fish": {
+      "name": "idle fish",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-idle-fish.png",
+          "sha256": "51f871ae759cef61fdc867a4d09696c09d47532e226ae179595e1d8d4c54d02f",
+          "source": "app/src/main/assets/lawnicons/masks/idle_fish.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/idle_fish.png"
+        }
+      }
+    },
+    "hyper-jd": {
+      "name": "jd",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-jd.png",
+          "sha256": "6680e8c193b32092130988936045fe2408edef7f0bd3753a3259ccd5b3cca9f4",
+          "source": "app/src/main/assets/lawnicons/masks/jd.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/jd.png"
+        }
+      }
+    },
+    "hyper-jmcomic2": {
+      "name": "jmcomic2",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-jmcomic2.png",
+          "sha256": "f0e257aab3fb799d228b36c10e76ba354fc218ba4e23916f511c664d6f4558bd",
+          "source": "app/src/main/assets/lawnicons/masks/jmcomic2.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/jmcomic2.png"
+        }
+      }
+    },
+    "hyper-kernelsu": {
+      "name": "kernelsu",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-kernelsu.png",
+          "sha256": "b64d32dfdab8808d60edd295988019b963412611371f55e8bb76baa6ee29d0cc",
+          "source": "app/src/main/assets/lawnicons/masks/kernelsu.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/kernelsu.png"
+        }
+      }
+    },
+    "hyper-key-attestation": {
+      "name": "key attestation",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-key-attestation.png",
+          "sha256": "8284bfa5f17499e980047d65871ac353a325500dae2aa68838366b11d301d320",
+          "source": "app/src/main/assets/lawnicons/masks/key_attestation.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/key_attestation.png"
+        }
+      }
+    },
+    "hyper-kugou-lite": {
+      "name": "kugou lite",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-kugou-lite.png",
+          "sha256": "8183432ae7da1134d23fe7857911fa048a7e8f071a3bbffd6bf4ea72f919078e",
+          "source": "app/src/main/assets/lawnicons/masks/kugou_lite.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/kugou_lite.png"
+        }
+      }
+    },
+    "hyper-line": {
+      "name": "line",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-line.png",
+          "sha256": "2ff3a3188bdd0611261c042ff7a0ac45c90981bb1ea8dc5dc21532bbd7364268",
+          "source": "app/src/main/assets/lawnicons/masks/line.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/line.png"
+        }
+      }
+    },
+    "hyper-meituan": {
+      "name": "meituan",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-meituan.png",
+          "sha256": "e4389c99fd5b13efcc9a7a11f3f85f78b5dab7e59eb2ca2b10716400f20337f5",
+          "source": "app/src/main/assets/lawnicons/masks/meituan.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/meituan.png"
+        }
+      }
+    },
+    "hyper-mi-remote": {
+      "name": "mi remote",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-mi-remote.png",
+          "sha256": "f83a737e1a3667f0b3b6c879f8707574255377ba97f2c4bfbb2cd9e1717fd8c0",
+          "source": "app/src/main/assets/lawnicons/masks/mi_remote.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/mi_remote.png"
+        }
+      }
+    },
+    "hyper-microsoft-authenticator": {
+      "name": "microsoft authenticator",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-microsoft-authenticator.png",
+          "sha256": "34e084477d1bd1c99fafe01458fd1e23c8d3f8235958fb15afe481d4379c9007",
+          "source": "app/src/main/assets/lawnicons/masks/microsoft_authenticator.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/microsoft_authenticator.png"
+        }
+      }
+    },
+    "app-calculator": {
+      "name": "miui calculator",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/app-calculator.png",
+          "sha256": "c1f26e6ea9d2b169c969e0052a4871aaa9b8daffb22d4256f8700f7d58469e27",
+          "source": "app/src/main/assets/lawnicons/masks/miui_calculator.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/miui_calculator.png"
+        }
+      }
+    },
+    "hyper-miui-themes-store": {
+      "name": "miui themes store",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-miui-themes-store.png",
+          "sha256": "4978bc04d48cd9160d53c284f541dfc264215bf3984452f2bfecc9548942189b",
+          "source": "app/src/main/assets/lawnicons/masks/miui_themes_store.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/miui_themes_store.png"
+        }
+      }
+    },
+    "hyper-mt-manager": {
+      "name": "mt manager",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-mt-manager.png",
+          "sha256": "de97a9157d7b604ae1177fdc07976265502c558ef98e3ca1c48f6d0e7f62fa17",
+          "source": "app/src/main/assets/lawnicons/masks/mt_manager.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/mt_manager.png"
+        }
+      }
+    },
+    "hyper-music-search-google-shortcuts-launcher": {
+      "name": "music search google shortcuts launcher",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-music-search-google-shortcuts-launcher.png",
+          "sha256": "71d5c81e89949caf03fa58415efe438269e0229ac794da04e544e96908a18a63",
+          "source": "app/src/main/assets/lawnicons/masks/music_search_google_shortcuts_launcher.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/music_search_google_shortcuts_launcher.png"
+        }
+      }
+    },
+    "hyper-nekogram": {
+      "name": "nekogram",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-nekogram.png",
+          "sha256": "7a438a9857243fea18d55c639308ac3b326c593b2712d77d91029f0180a538b2",
+          "source": "app/src/main/assets/lawnicons/masks/nekogram.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/nekogram.png"
+        }
+      }
+    },
+    "hyper-pixelify-gphotos": {
+      "name": "pixelify gphotos",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-pixelify-gphotos.png",
+          "sha256": "7e79cb63ec17ce7fc7fb4956743b9c032aba6a25b05f4bcdc571a02c26fe9d3a",
+          "source": "app/src/main/assets/lawnicons/masks/pixelify_gphotos.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/pixelify_gphotos.png"
+        }
+      }
+    },
+    "hyper-qq": {
+      "name": "qq",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-qq.png",
+          "sha256": "41ffe0ab5a64697513c716d08c9659ccb055db3afb0d63d319fffd86a990cf8b",
+          "source": "app/src/main/assets/lawnicons/masks/qq.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/qq.png"
+        }
+      }
+    },
+    "hyper-railway-12306": {
+      "name": "railway 12306",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-railway-12306.png",
+          "sha256": "966357b9a011a292623604cf4cb438a42410aad0054d5eed837ad23de9cbf48d",
+          "source": "app/src/main/assets/lawnicons/masks/railway_12306.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/railway_12306.png"
+        }
+      }
+    },
+    "hyper-scene5": {
+      "name": "scene5",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-scene5.png",
+          "sha256": "4832cf114e38a55e628ae40b7d71cfff47004e356f44a58ada976283bbcef24b",
+          "source": "app/src/main/assets/lawnicons/masks/scene5.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/scene5.png"
+        }
+      }
+    },
+    "hyper-small-monkey-search": {
+      "name": "small monkey search",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-small-monkey-search.png",
+          "sha256": "0208556fb0123025dfdc184854f5ce7b5b280eb80c7f7da033707f251eb06bbf",
+          "source": "app/src/main/assets/lawnicons/masks/small_monkey_search.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/small_monkey_search.png"
+        }
+      }
+    },
+    "hyper-taobao": {
+      "name": "taobao",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-taobao.png",
+          "sha256": "4c74b9e239fb4ef82249aadc37502a1d7f4b96f9bad9064dd6347335277ff858",
+          "source": "app/src/main/assets/lawnicons/masks/taobao.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/taobao.png"
+        }
+      }
+    },
+    "hyper-tim-qq": {
+      "name": "tim qq",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-tim-qq.png",
+          "sha256": "d836bbcaa15a9ea13fa54d03e57bee0818c797d1dfb37f831e7c05eda9f24573",
+          "source": "app/src/main/assets/lawnicons/masks/tim_qq.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/tim_qq.png"
+        }
+      }
+    },
+    "hyper-vsmart-calendar": {
+      "name": "vsmart calendar",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-vsmart-calendar.png",
+          "sha256": "2184c67a587c300688c4ec0b246335f42c421c8544931ef59164661cc352c8cf",
+          "source": "app/src/main/assets/lawnicons/masks/vsmart_calendar.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/vsmart_calendar.png"
+        }
+      }
+    },
+    "hyper-wechat": {
+      "name": "wechat",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-wechat.png",
+          "sha256": "42cb5fbf335d2d7a2bdde4764dea2bcdd10f53bdcb6bb0afaa192f882c7f4d5b",
+          "source": "app/src/main/assets/lawnicons/masks/wechat.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/wechat.png"
+        }
+      }
+    },
+    "hyper-wolframalpha": {
+      "name": "wolframalpha",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-wolframalpha.png",
+          "sha256": "b24c4ae84326494f638abcf76584bda807125ad8e75f6be23ac76f61e8191713",
+          "source": "app/src/main/assets/lawnicons/masks/wolframalpha.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/wolframalpha.png"
+        }
+      }
+    },
+    "hyper-x": {
+      "name": "x",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-x.png",
+          "sha256": "f9ddd4b596f07248b08e82511e66afc77effacdf105a23abfe23722bb9136329",
+          "source": "app/src/main/assets/lawnicons/masks/x.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/x.png"
+        }
+      }
+    },
+    "hyper-xiaomi-weather": {
+      "name": "xiaomi weather",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-xiaomi-weather.png",
+          "sha256": "fdfcb062118835253e34825a9cd40a362a704a5d8520959836cd31b39fba8274",
+          "source": "app/src/main/assets/lawnicons/masks/xiaomi_weather.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/xiaomi_weather.png"
+        }
+      }
+    },
+    "hyper-xuexi-qiangguo": {
+      "name": "xuexi qiangguo",
+      "packs": {
+        "hyperos": {
+          "file": "hyperos/hyper-xuexi-qiangguo.png",
+          "sha256": "1f30a10a50a3e4760374e6ac416024d739db8a5d8cc9c17c90b8e4e5804afedc",
+          "source": "app/src/main/assets/lawnicons/masks/xuexi_qiangguo.png",
+          "resolvedSource": "app/src/main/assets/lawnicons/masks/xuexi_qiangguo.png"
+        }
+      }
+    }
+  }
+}

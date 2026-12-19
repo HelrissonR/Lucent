@@ -111,7 +111,7 @@ pub fn eco() -> bool {
 
 fn battery_saver_on() -> bool {
     let mut status = windows::Win32::System::Power::SYSTEM_POWER_STATUS::default();
-    unsafe { windows::Win32::System::Power::GetSystemPowerStatus(&mut status) }.is_ok() && status.SystemStatusFlag == 1
+    unsafe { windows::Win32::System::Power::GetSystemPowerStatus(&mut status) }.is_ok() && (status.SystemStatusFlag == 1 || (status.ACLineStatus == 0 && status.BatteryLifePercent <= 30))
 }
 
 /// A PC that gets « Mode économie » on by default: 8 GB of RAM or less, or 4 logical processors or fewer.

@@ -282,13 +282,15 @@ export function Popover(props: {
   /** Custom surface: no default menu background / padding (the caller styles it). */
   surface?: CSSProperties;
   testId?: string;
+  /** Preserve stateful collection widgets while their folder is closed. */
+  keepMounted?: boolean;
 }) {
-  const { anchor, open, onClose, width, children, surface, testId } = props;
+  const { anchor, open, onClose, width, children, surface, testId, keepMounted = false } = props;
   const position = useHub((s) => s.position);
   const ref = useRef<HTMLDivElement | null>(null);
   const [style, setStyle] = useState<CSSProperties>({ visibility: "hidden" });
   // Stays mounted through the closing flow; `flow` (re)starts the card motion on each open / close.
-  const [mounted, setMounted] = useState(open);
+  const [mounted, setMounted] = useState(open || keepMounted);
   const [flow, setFlow] = useState<"in" | "out" | null>(null);
   const wasOpen = useRef(open);
   // `mounted`: the card is not in the DOM yet on the render where `open` flips, so register once it is.
@@ -303,6 +305,8 @@ export function Popover(props: {
       noteAction(`opened flyout ${anchor.current?.closest<HTMLElement>("[data-widget]")?.dataset.widget ?? testId ?? "popover"}`);
       setMounted(true);
       setFlow(motion ? "in" : null);
+    } else if (keepMounted) {
+      setFlow(null);
     } else if (motion) {
       setFlow("out");
     } else {
@@ -352,7 +356,7 @@ export function Popover(props: {
     const onDown = (e: PointerEvent) => {
       const target = e.target as Node;
       // A context menu opened from inside the popover (portaled to <body>) belongs to it.
-      if (ref.current?.contains(target) || anchor.current?.contains(target) || (target as Element).closest?.('[role="menu"]')) return;
+      if (ref.current?.contains(target) || anchor.current?.contains(target) || (target as Element).closest?.('[role="menu"], [data-lb-popover]')) return;
       onClose();
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -368,12 +372,15 @@ export function Popover(props: {
   }, [open, onClose, anchor]);
 
   const positioned = style.visibility !== "hidden";
-  if (!mounted || (!open && !positioned)) return null;
+  if (!mounted || (!keepMounted && !open && !positioned)) return null;
   const closing = !open;
   return createPortal(
     <>
       <div
         ref={ref}
+        data-lb-popover=""
+        aria-hidden={keepMounted && !open ? true : undefined}
+        role="dialog"
         // A closing card is already gone for queries and the pointer; only its picture remains.
         data-testid={closing ? undefined : testId}
         // Always set: dropping it after the flow would restart the CSS pop-in and flash the card.
@@ -382,6 +389,7 @@ export function Popover(props: {
         style={{
           ...surface,
           ...style,
+          display: keepMounted && !open ? "none" : undefined,
           transformOrigin: { bottom: "bottom center", top: "top center", left: "center left", right: "center right" }[position],
           color: "var(--lb-text)",
           pointerEvents: closing ? "none" : undefined,

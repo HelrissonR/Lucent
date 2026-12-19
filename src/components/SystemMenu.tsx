@@ -667,7 +667,7 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
         {ethernet ? (
           <OptionRow testId="sysmenu-ethernet" icon={EthernetPort} label={t("sysmenu.ethernet")} title={`${t("sysmenu.ethernet")} · ${t("sysmenu.connected")}`} onClick={() => settingsPage("ms-settings:network-ethernet")} onMore={wifi === null ? undefined : () => setView("wifi")} moreLabel={t("net.networks")} />
         ) : (
-          <OptionRow testId="sysmenu-wifi" icon={wifi === false ? WifiOff : Wifi} label={t("sysmenu.wifi")} title={`${t("sysmenu.wifi")} · ${wifiStatus}`} checked={wifi} busy={busy === "wifi"} onClick={() => void toggle("wifi")} onMore={() => setView("wifi")} moreLabel={t("net.networks")} />
+          <OptionRow testId="sysmenu-wifi" icon={wifi === false ? WifiOff : Wifi} label={t("sysmenu.wifi")} title={`${t("sysmenu.wifi")} · ${wifiStatus}`} checked={wifi} busy={busy !== null} onClick={() => void toggle("wifi")} onMore={() => setView("wifi")} moreLabel={t("net.networks")} />
         )}
         <OptionRow
           testId="sysmenu-bluetooth"
@@ -675,7 +675,7 @@ function SystemMenuBody({ onClose }: { onClose: () => void }) {
           label={t("sysmenu.bluetooth")}
           title={`${t("sysmenu.bluetooth")} · ${bluetooth === null ? t("sysmenu.unavailable") : bluetooth ? t("sysmenu.on") : t("sysmenu.off")}`}
           checked={bluetooth}
-          busy={busy === "bluetooth"}
+          busy={busy !== null}
           onClick={() => void toggle("bluetooth")}
           onMore={() => setView("bluetooth")}
           moreLabel={t("bt.devices")}

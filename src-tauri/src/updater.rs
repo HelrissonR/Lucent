@@ -18,6 +18,9 @@ static BUSY: AtomicBool = AtomicBool::new(false);
 
 /// `None`: this is the latest version. `Some(version)`: that release is downloading and installs on its own.
 pub async fn check(app: &AppHandle) -> Result<Option<String>, String> {
+    if cfg!(feature = "isolated-test") {
+        return Err("Updates are disabled in the isolated test build".into());
+    }
     if BUSY.swap(true, Ordering::SeqCst) {
         return Err("an update check is already running".into());
     }

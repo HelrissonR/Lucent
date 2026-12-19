@@ -155,6 +155,9 @@ pub fn repair_from_persisted() {
 }
 
 fn state_file() -> Option<PathBuf> {
+    #[cfg(feature = "isolated-test")]
+    { return Some(crate::storage::db::data_dir().join("appbars.json")); }
+    #[cfg(not(feature = "isolated-test"))]
     std::env::var_os("APPDATA").map(|appdata| PathBuf::from(appdata).join("lucent").join("appbars.json"))
 }
 

@@ -240,7 +240,7 @@ function AppVolumeRow({ app, onChanged, onError }: { app: AppAudio; onChanged: (
 
 // ---------------------------------------------------------------- widget
 
-export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
+export function VolumeWidget({ span, preview: previewProp, inline = false }: WidgetProps & { inline?: boolean }) {
   const { t } = useI18n();
   const preview = usePreview() || !!previewProp;
   const live = useAudio();
@@ -297,7 +297,8 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
     stepMaster(step);
   };
 
-  const [apps, setApps, appsError] = useAppSessions(open && !preview);
+  const [expanded, setExpanded] = useState(false);
+  const [apps, setApps, appsError] = useAppSessions((open || (inline && expanded)) && state.available && !preview);
   const onAppError = useCallback((e: string) => setError(e), []);
 
   const setVolume = (v: number) => {
@@ -331,6 +332,78 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
 
   const label = state.available ? (state.muted ? t("volume.muted") : `${shown}%`) : "–";
   const wide = span !== "1x1";
+
+  const panel = (
+        <div data-testid="volume-popover" className="lb-thin-scroll -me-1.5 flex max-h-[420px] flex-col gap-3 overflow-y-auto pe-1.5">
+          <div className="flex items-center gap-2">
+            <button
+              data-testid="volume-mute"
+              className="lb-icon-btn h-8 w-8 shrink-0"
+              onClick={toggleMute}
+              aria-label={state.muted ? t("volume.unmute") : t("volume.mute")}
+              title={state.muted ? t("volume.unmute") : t("volume.mute")}
+            >
+              <VolumeGlyph level={level} size={17} />
+            </button>
+            {inline && <span className="w-12 truncate">{t("volume.title")}</span>}
+            <VolumeSlider
+              testId="volume-slider"
+              // A drag while muted moves the knob at once (the backend un-mutes on a level above 0, #31).
+              value={state.muted && pending === null ? 0 : shown}
+              onChange={setVolume}
+              onStep={stepMaster}
+              label={t("volume.title")}
+            />
+            <span className="w-10 shrink-0 text-end font-semibold tabular-nums">{state.muted && pending === null ? "0%" : `${shown}%`}</span>
+          </div>
+          {inline && <button className="lb-row rounded-lg border-none bg-transparent py-1 text-start text-xs lb-muted"
+            aria-expanded={expanded} onClick={() => setExpanded(v => !v)}>
+            {expanded ? "▾" : "▸"} {t("volume.output")} · {t("volume.apps")}
+          </button>}
+          {(!inline || expanded) && <>
+          <div className="flex flex-col gap-1">
+            <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
+              {t("volume.output")}
+            </div>
+            <div data-testid="volume-devices" className="flex flex-col gap-0.5">
+              {state.devices.map((d) => (
+                <button
+                  key={d.id}
+                  data-testid="volume-device"
+                  className="lb-row flex w-full items-center gap-2 rounded-lg border-none bg-transparent px-2 py-1.5 text-start"
+                  data-active={d.isDefault}
+                  style={{ color: "var(--lb-text)" }}
+                  onClick={() => pickDevice(d.id)}
+                >
+                  <Speaker size={14} className="shrink-0 lb-muted" />
+                  <span className="min-w-0 flex-1 truncate">{d.name || t("volume.unknownDevice")}</span>
+                  {d.isDefault && <Check size={14} className="shrink-0" style={{ color: "var(--lb-accent)" }} />}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div data-testid="volume-apps" className="flex flex-col gap-0.5">
+            <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
+              {t("volume.apps")}
+            </div>
+            {apps.length === 0 && (
+              <div className="px-1 py-1 lb-muted" style={{ fontSize: "var(--lb-small)" }}>
+                {t("volume.noApps")}
+              </div>
+            )}
+            {apps.map((app) => (
+              <AppVolumeRow key={app.pid} app={app} onChanged={setApps} onError={onAppError} />
+            ))}
+          </div>
+          </>}
+          {(error ?? appsError) && (
+            <div className="truncate" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error ?? appsError ?? ""}>
+              {error ?? appsError}
+            </div>
+          )}
+        </div>
+  );
+  if (inline) return state.available ? panel : <div className="lb-muted">{t("volume.unavailable")}</div>;
 
   return (
     <>
@@ -366,67 +439,7 @@ export function VolumeWidget({ span, preview: previewProp }: WidgetProps) {
           </div>
         </WidgetCard>
       <Popover anchor={ref} open={open && !preview} onClose={() => setOpen(false)} width={320}>
-        <div data-testid="volume-popover" className="lb-thin-scroll -me-1.5 flex max-h-[420px] flex-col gap-3 overflow-y-auto pe-1.5">
-          <div className="flex items-center gap-2">
-            <button
-              data-testid="volume-mute"
-              className="lb-icon-btn h-8 w-8 shrink-0"
-              onClick={toggleMute}
-              aria-label={state.muted ? t("volume.unmute") : t("volume.mute")}
-              title={state.muted ? t("volume.unmute") : t("volume.mute")}
-            >
-              <VolumeGlyph level={level} size={17} />
-            </button>
-            <VolumeSlider
-              testId="volume-slider"
-              // A drag while muted moves the knob at once (the backend un-mutes on a level above 0, #31).
-              value={state.muted && pending === null ? 0 : shown}
-              onChange={setVolume}
-              onStep={stepMaster}
-              label={t("volume.title")}
-            />
-            <span className="w-10 shrink-0 text-end font-semibold tabular-nums">{state.muted && pending === null ? "0%" : `${shown}%`}</span>
-          </div>
-          <div className="flex flex-col gap-1">
-            <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
-              {t("volume.output")}
-            </div>
-            <div data-testid="volume-devices" className="flex flex-col gap-0.5">
-              {state.devices.map((d) => (
-                <button
-                  key={d.id}
-                  data-testid="volume-device"
-                  className="lb-row flex w-full items-center gap-2 rounded-lg border-none bg-transparent px-2 py-1.5 text-start"
-                  data-active={d.isDefault}
-                  style={{ color: "var(--lb-text)" }}
-                  onClick={() => pickDevice(d.id)}
-                >
-                  <Speaker size={14} className="shrink-0 lb-muted" />
-                  <span className="min-w-0 flex-1 truncate">{d.name || t("volume.unknownDevice")}</span>
-                  {d.isDefault && <Check size={14} className="shrink-0" style={{ color: "var(--lb-accent)" }} />}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div data-testid="volume-apps" className="flex flex-col gap-0.5">
-            <div className="lb-faint uppercase tracking-wide" style={{ fontSize: "calc(var(--lb-small) - 1px)" }}>
-              {t("volume.apps")}
-            </div>
-            {apps.length === 0 && (
-              <div className="px-1 py-1 lb-muted" style={{ fontSize: "var(--lb-small)" }}>
-                {t("volume.noApps")}
-              </div>
-            )}
-            {apps.map((app) => (
-              <AppVolumeRow key={app.pid} app={app} onChanged={setApps} onError={onAppError} />
-            ))}
-          </div>
-          {(error ?? appsError) && (
-            <div className="truncate" style={{ fontSize: "var(--lb-small)", color: "var(--lb-red)" }} title={error ?? appsError ?? ""}>
-              {error ?? appsError}
-            </div>
-          )}
-        </div>
+        {panel}
       </Popover>
     </>
   );

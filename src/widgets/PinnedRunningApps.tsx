@@ -1,3 +1,5 @@
+import { closestSlot, type folderGrid } from "../lib/folderGrid";
+import { createPortal } from "react-dom";
 // Pinned taskbar shortcuts + live top-level windows, with running / focused indicator dots.
 // Click: launch (not running) · focus / minimize (one window) · window list (several windows).
 // Middle-click: open the app if it is not running, close its windows (WM_CLOSE, never a kill) if it is.
@@ -11,16 +13,19 @@
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { AppWindow as AppWindowIcon, Clock, FolderOpen, OctagonX, Pin, PinOff, Plus, ShieldCheck, UserRound, VolumeX, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { ContextMenu, type MenuItem } from "../components/ContextMenu";
+import { IconLibraryPicker, LibraryIcon } from "../components/IconLibrary";
+import { appLibraryIcon } from "../lib/iconLibrary";
 import { Popover } from "../components/ui";
 import { WindowPreviewCard } from "../components/WindowPreviewCard";
 import { getHub, useHub } from "../engine/DataHub";
 import { useI18n } from "../i18n";
 import { canElevate, errorMessage, ipc, isExtraDock, subscribe } from "../lib/ipc";
 import { patchSettings, usePreview, useSettings } from "../lib/hooks";
-import { exeKey, moveId, orderApps, stepVolume } from "../lib/dockApps";
+import { exeKey, orderApps, sectionApps, reorderVisible, stepVolume } from "../lib/dockApps";
 import { pushDragCapture } from "../lib/hitRegions";
+import { groupsOf, groupForApp, ICON_STYLES, iconStyleOf } from "../lib/organization";
 import { isRtl } from "../lib/rtl";
 import type { AppAudio, AppEntry, BrowserProfile, RecentItem, WidgetProps } from "../types/lucent";
 
@@ -134,6 +139,13 @@ function AppButton(props: {
   const { app, onError, onHoverStart, onHoverEnd, onDismissPreview, onChanged, dropTarget, dropCount, drag, dragStyle } = props;
   const { t } = useI18n();
   const icon = useIcon(app.iconKey);
+  const iconSettings = useSettings();
+  const iconStyle = iconStyleOf(iconSettings?.appIconStyles?.[app.id] ?? iconSettings?.iconStyle);
+  const libraryChoice = iconSettings?.appLibraryIcons?.[app.id];
+  const libraryId = appLibraryIcon(app.name, app.exePath ?? app.launchPath ?? app.iconKey, libraryChoice, iconStyle);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const chooseIcon = (id?: string) => void patchSettings((s) => { const map = { ...s.appLibraryIcons }; if (id) map[app.id] = id; else delete map[app.id]; return { ...s, appLibraryIcons: map }; }).catch((e) => onError(errorMessage(e)));
+  const groups = groupsOf(iconSettings?.dockGroups);
   const [menu, setMenu] = useState(false);
   const [ctx, setCtx] = useState<{ x: number; y: number } | null>(null);
   const [recent, setRecent] = useState<RecentItem[]>([]);
@@ -202,6 +214,8 @@ function AppButton(props: {
   const inPreview = usePreview();
   const onWheel = async (e: React.WheelEvent) => {
     if (inPreview || !running || e.deltaY === 0) return;
+    const rail = e.currentTarget.closest(".lb-running-dock");
+    if (rail && (rail.scrollWidth > rail.clientWidth + 1 || rail.scrollHeight > rail.clientHeight + 1)) return;
     e.stopPropagation();
     const now = performance.now();
     if (now - lastWheel.current < 25) return; // one step per notch, not per trackpad sample
@@ -226,6 +240,16 @@ function AppButton(props: {
 
   const pinned = app.pinnedPath !== null;
   const target = app.launchPath;
+  const assignGroup = async (group: string) => {
+    if (!pinned && !target) return;
+    const id = pinned ? app.id : target!;
+    try {
+      if (!pinned) await ipc.pinApp(target!, app.name, app.iconKey);
+      await patchSettings((s) => ({ ...s, appGroups: { ...s.appGroups, [id]: group }, appLibraryIcons: s.appLibraryIcons?.[app.id] ? { ...s.appLibraryIcons, [id]: s.appLibraryIcons[app.id] } : s.appLibraryIcons, appIconStyles: s.appIconStyles?.[app.id] ? { ...s.appIconStyles, [id]: s.appIconStyles[app.id] } : s.appIconStyles }));
+      window.dispatchEvent(new CustomEvent("lucent:ensure-collection", { detail: group }));
+      onChanged();
+    } catch (e) { onError(errorMessage(e)); }
+  };
   const elevatable = !!target && canElevate(target, app.exePath);
   const openProfile = (dir: string | null) => target && ipc.launchBrowserProfile(target, dir).catch((e) => onError(errorMessage(e)));
   const ctxItems: MenuItem[] = [
@@ -284,6 +308,22 @@ function AppButton(props: {
           disabled: !app.launchPath,
           onSelect: () => app.launchPath && ipc.pinApp(app.launchPath, app.name, app.iconKey).then(onChanged, (e) => onError(errorMessage(e))),
         },
+    {
+      id: "group", label: t(pinned ? "organization.category" : "organization.groupAndPin"), icon: FolderOpen,
+      submenu: [
+        { id: "no-group", label: t("organization.ungrouped"), checked: !groupForApp(app.id, groups, iconSettings?.appGroups), onSelect: () => void patchSettings((s) => { const map = { ...s.appGroups }; delete map[app.id]; return { ...s, appGroups: map }; }).catch((e) => onError(errorMessage(e))) },
+        ...groups.map((g) => ({ id: g.id, label: g.name, checked: iconSettings?.appGroups?.[app.id] === g.id, onSelect: () => void assignGroup(g.id) })),
+        { id: "manage-groups", label: t("organization.manage"), onSelect: () => window.dispatchEvent(new Event("lucent:organize")) },
+      ],
+    },
+    { id: "choose-icon", label: t("organization.chooseIcon"), icon: AppWindowIcon, onSelect: () => setLibraryOpen(true) },
+    {
+      id: "icon-style", label: t("organization.appIconStyle"), icon: AppWindowIcon,
+      submenu: [
+        { id: "inherit", label: t("organization.inherit"), checked: !iconSettings?.appIconStyles?.[app.id], onSelect: () => void patchSettings((s) => { const map = { ...s.appIconStyles }; delete map[app.id]; return { ...s, appIconStyles: map }; }).catch((e) => onError(errorMessage(e))) },
+        ...ICON_STYLES.map((style) => ({ id: style, label: style === "original" ? t("organization.original") : ({ ios: "iOS", hyperos: "HyperOS", oneui: "One UI", macos: "macOS" }[style]), checked: iconSettings?.appIconStyles?.[app.id] === style, onSelect: () => void patchSettings((s) => ({ ...s, appIconStyles: { ...s.appIconStyles, [app.id]: style } })).catch((e) => onError(errorMessage(e))) })),
+      ],
+    },
     // Any program, not only the ones Lucent found: Windows' open dialog (.exe / .lnk).
     {
       id: "add-app",
@@ -304,6 +344,10 @@ function AppButton(props: {
         data-mag=""
         data-mag-label={app.name}
         data-app-id={app.id}
+        data-pinned={pinned}
+        data-running={running}
+        data-active={app.isActive}
+        aria-label={`${app.name} · ${t(pinned ? "organization.pinned" : "organization.running")}${pinned && running ? ` · ${t("organization.running")}` : ""}`}
         className="lb-icon-btn lb-focus relative flex h-full shrink-0 flex-col items-center justify-center rounded-[12px]"
         style={{ width: "calc(var(--lb-icon) + 12px)", ...dragStyle }}
         title={app.windows.length === 1 ? app.windows[0].title : app.name}
@@ -341,12 +385,13 @@ function AppButton(props: {
       >
         <span
           data-mag-icon=""
-          className="flex items-center justify-center"
+          className="lb-icon-art flex items-center justify-center"
+          data-icon-style="original"
           style={{ width: "var(--lb-icon)", height: "var(--lb-icon)", ["--lb-away" as string]: away }}
           // The bounce runs until the app has a window (checked once per hop, so it always lands), 10 s at most.
           onAnimationIteration={() => (running || Date.now() - bounceSince.current > 10_000) && setBouncing(false)}
         >
-          {icon ? (
+          {libraryId ? <LibraryIcon id={libraryId} style={iconStyle} className={imgClass} /> : icon ? (
             <img
               src={icon}
               alt=""
@@ -394,14 +439,16 @@ function AppButton(props: {
           </button>
         )}
       </Popover>
+      <Popover anchor={ref} open={libraryOpen} onClose={() => setLibraryOpen(false)} width={390} testId="app-icon-library"><div className="mb-3 flex items-center justify-between gap-2"><strong className="truncate">{app.name}</strong><button className="lb-icon-btn lb-focus p-1" aria-label={t("common.close")} onClick={() => setLibraryOpen(false)}><X size={16} /></button></div><IconLibraryPicker selected={libraryChoice} style={iconStyle} onSelect={chooseIcon} onReset={() => chooseIcon()} onNative={() => chooseIcon("native")} /></Popover>
       {ctx && <ContextMenu x={ctx.x} y={ctx.y} items={ctxItems} preferUp={getHub().position === "bottom"} onClose={() => setCtx(null)} />}
     </>
   );
 }
 
-export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
+export function PinnedRunningApps({ preview: previewProp, groupId, availableGroupIds, runningHost, hideOpenPins, grid }: WidgetProps & { groupId?: string; grid?: ReturnType<typeof folderGrid> }) {
   const preview = usePreview() || Boolean(previewProp);
-  const vertical = useHub((s) => s.position === "left" || s.position === "right");
+  const edgeVertical = useHub((s) => s.position === "left" || s.position === "right");
+  const vertical = !groupId && edgeVertical;
   const { t } = useI18n();
   const [apps, setApps] = useState<AppEntry[]>([]);
   // JSON of the last list shown: kept across re-runs of the polling effect (each reveal re-runs it).
@@ -451,18 +498,29 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   const hovered = hover ? apps.find((a) => a.id === hover.id && a.windows.length > 0) : undefined;
 
   const settings = useSettings();
-  const ordered = orderApps(apps, settings?.appOrder ?? []);
-  const shown = preview ? ordered : orderApps(ordered, [], settings?.appsMax ?? 0);
+  const groups = settings?.disabledModules?.includes("collection") ? [] : groupsOf(settings?.dockGroups).filter((g) => groupId || availableGroupIds === undefined || availableGroupIds.includes(g.id));
+  const ordered = sectionApps(apps, settings?.appOrder ?? []);
+  const scoped = ordered.filter((a) => groupForApp(a.id, groups, settings?.appGroups) === (groupId ?? null));
+  // Both surfaces share one poll. Opening a favorite keeps its place in the launcher.
+  const split = !!runningHost && !preview && !groupId;
+  const canonical = orderApps(apps, settings?.appOrder ?? []);
+  const shown = preview || groupId ? scoped : orderApps(scoped, [], settings?.appsMax ?? 0);
+  const [page, setPage] = useState(0);
+  const pages = grid ? Math.max(1, Math.ceil(scoped.length / grid.capacity)) : 1;
+  const current = Math.min(page, pages-1);
+  const pins = grid ? orderApps(scoped, settings?.appOrder ?? []).slice(current*grid.capacity,(current+1)*grid.capacity) : split
+    ? orderApps(canonical.filter(a => a.pinnedPath !== null && (!hideOpenPins || !a.windows.length) && scoped.includes(a)), [], settings?.appsMax ?? 0)
+    : shown.filter(a => !a.windows.length);
+  const running = grid ? [] : (split ? canonical : shown).filter(a => a.windows.length > 0);
 
   // Drag one icon sideways to a new slot. Slots are walked by screen `left` (the strip is mirrored in RTL).
   const stripRef = useRef<HTMLDivElement | null>(null);
-  const [drag, setDrag] = useState<{ id: string; from: number; to: number; dx: number; rects: DOMRect[] } | null>(null);
+  const [drag, setDrag] = useState<{ id: string; from: number; to: number; section: string; ids: string[]; dx: number; dy: number; rects: DOMRect[] } | null>(null);
   const dragRef = useRef(drag);
   dragRef.current = drag;
   const press = useRef<{ x: number; y: number; id: string; started: boolean; release: (() => void) | null } | null>(null);
   const swallowClick = useRef(false);
   const upRef = useRef<() => void>(() => undefined);
-  const shownIds = shown.map((a) => a.id);
   const handlers: DragHandlers = {
     onPointerDown: (e, id) => {
       if (preview || vertical || e.button !== 0) return;
@@ -480,24 +538,30 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
         return;
       }
       const dx = e.clientX - p.x;
+      const dy = e.clientY - p.y;
       if (!p.started) {
-        if (Math.abs(dx) <= 6 || Math.abs(dx) <= Math.abs(e.clientY - p.y) * 1.2) return;
-        const from = shownIds.indexOf(p.id);
-        const buttons = [...(stripRef.current?.querySelectorAll<HTMLElement>(":scope > [data-app-id]") ?? [])];
-        if (from < 0 || buttons.length !== shownIds.length) return void (press.current = null);
+        if (grid ? Math.hypot(dx,dy) <= 6 : Math.abs(dx) <= 6 || Math.abs(dx) <= Math.abs(dy) * 1.2) return;
+        const group = e.currentTarget.parentElement;
+        if (!group) return;
+        const section = group.dataset.appSection ?? "";
+        const buttons = [...group.querySelectorAll<HTMLElement>(":scope > [data-app-id]")];
+        const ids = buttons.map(button => button.dataset.appId!);
+        const from = ids.indexOf(p.id);
+        if (from < 0) return void (press.current = null);
         // The dock's own drag (pointer capture on the pill) must not see this one.
         e.stopPropagation();
         p.started = true;
         p.release = pushDragCapture(() => upRef.current());
         e.currentTarget.setPointerCapture(e.pointerId);
         dismissPreview();
-        setDrag({ id: p.id, from, to: from, dx, rects: buttons.map((b) => b.getBoundingClientRect()) });
+        setDrag({ id: p.id, section, ids, from, to: from, dx, dy, rects: buttons.map((b) => b.getBoundingClientRect()) });
         return;
       }
       e.stopPropagation();
       setDrag((d) => {
         if (!d) return d;
         const center = d.rects[d.from].left + d.rects[d.from].width / 2 + dx;
+        if (grid) return { ...d, dx, dy, to: closestSlot(d.rects, center, d.rects[d.from].top + d.rects[d.from].height/2 + dy) };
         const rtl = isRtl();
         const to = d.rects.reduce((n, r, i) => n + (i !== d.from && (rtl ? r.left + r.width / 2 > center : r.left + r.width / 2 < center) ? 1 : 0), 0);
         return { ...d, dx, to };
@@ -513,8 +577,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       const d = dragRef.current;
       setDrag(null);
       if (!d || d.from === d.to) return;
-      // Visible icons are the first ones of the full order, so their indices match.
-      const appOrder = moveId(ordered.map((a) => a.id), d.from, d.to);
+      const appOrder = reorderVisible(canonical.map(a => a.id), d.ids, d.from, d.to);
       void patchSettings((x) => ({ ...x, appOrder })).catch((err) => setError(errorMessage(err)));
     },
     consumeClick: () => {
@@ -526,7 +589,13 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   upRef.current = handlers.onPointerUp;
   const dragStyle = (index: number, id: string): React.CSSProperties | undefined => {
     if (!drag) return undefined;
-    if (id === drag.id) return { translate: `${drag.dx}px 0`, zIndex: 10, transition: "none" };
+    if (id === drag.id) return { translate: `${drag.dx}px ${grid ? drag.dy : 0}px`, zIndex: 10, transition: "none" };
+    if (grid) {
+      const target = index > drag.from && index <= drag.to ? index-1 : index < drag.from && index >= drag.to ? index+1 : index;
+      const r = drag.rects[index], dest = drag.rects[target];
+      if (!r || !dest) return;
+      return {translate: `${dest.left-r.left}px ${dest.top-r.top}px`, transition:"translate 160ms ease"};
+    }
     const shift = (drag.rects[drag.from].width + 2) * (isRtl() ? -1 : 1);
     let offset = 0;
     if (drag.from < drag.to && index > drag.from && index <= drag.to) offset = -shift;
@@ -545,6 +614,11 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
   const edge = useHub((s) => s.position);
   const [relaid, setRelaid] = useState(0);
   useEffect(() => {
+    const changed = () => setRelaid((n) => n + 1);
+    window.addEventListener("lucent:group-visibility", changed);
+    return () => window.removeEventListener("lucent:group-visibility", changed);
+  }, []);
+  useEffect(() => {
     const pill = stripRef.current?.closest(".lb-pill");
     if (preview || isExtraDock || !pill) return;
     let timer = 0;
@@ -553,13 +627,14 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       timer = window.setTimeout(() => setRelaid((n) => n + 1), 300);
     });
     observer.observe(pill);
+    if (runningHost) observer.observe(runningHost);
     return () => {
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, [preview]);
+  }, [preview, runningHost]);
   useEffect(() => {
-    if (preview || isExtraDock || slidAway) return;
+    if (preview || groupId || isExtraDock || slidAway) return;
     let alive = true;
     // Bounding rects include the pill's slide transform: wait for the reveal (460 ms) to settle.
     const timer = window.setTimeout(() => {
@@ -569,7 +644,8 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
           const icons = !genie
             ? []
             : apps.flatMap((a) => {
-                const el = document.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`);
+                const category = groupForApp(a.id, groupsOf(getHub().settings?.dockGroups), getHub().settings?.appGroups);
+                const el = runningHost?.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`) ?? document.querySelector(`[data-app-id="${CSS.escape(a.id)}"] [data-mag-icon]`) ?? (category ? document.querySelector(`[data-collection="${CSS.escape(category)}"] [data-mag-icon]`) : null);
                 if (!el) return [];
                 const rect = toScreen(el.getBoundingClientRect(), origin);
                 return a.windows.map((w): [number, ScreenRect] => [w.hwnd, rect]);
@@ -585,18 +661,22 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [apps, preview, genie, slidAway, edge, relaid]);
+  }, [apps, runningHost, preview, groupId, genie, slidAway, edge, relaid, settings?.appGroups, settings?.dockGroups]);
 
   // Files dragged from Explorer: Tauri's native drop handler gives real paths (HTML5 drop does not).
   const [dropId, setDropId] = useState<string | null>(null);
   const [drops, setDrops] = useState<Record<string, number>>({});
   const appsRef = useRef(apps);
-  appsRef.current = apps;
+  appsRef.current = split ? apps : scoped;
   useEffect(() => {
     if (preview) return;
-    const hit = (p: { x: number; y: number }) =>
-      document.elementFromPoint(p.x / devicePixelRatio, p.y / devicePixelRatio)?.closest<HTMLElement>("[data-app-id]")?.dataset.appId ?? null;
+    const hit = (p: { x: number; y: number }) => {
+      const el = document.elementFromPoint(p.x / devicePixelRatio, p.y / devicePixelRatio)?.closest<HTMLElement>("[data-app-id]");
+      return el && (stripRef.current?.contains(el) || runningHost?.contains(el)) ? el.dataset.appId ?? null : null;
+    };
     const onStrip = (p: { x: number; y: number }) => {
+      const target = document.elementFromPoint(p.x / devicePixelRatio, p.y / devicePixelRatio);
+      if (!target || !stripRef.current?.contains(target)) return false;
       const r = stripRef.current?.getBoundingClientRect();
       const x = p.x / devicePixelRatio;
       const y = p.y / devicePixelRatio;
@@ -621,7 +701,7 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
       ipc.openFilesWith(target, payload.paths).catch((e) => setError(errorMessage(e)));
     });
     return () => void off.then((f) => f());
-  }, [preview, reload]);
+  }, [preview, reload, runningHost]);
   // A file held over a running app's icon brings its window forward, like the Windows taskbar (#26): the file
   // can then be dropped into the app itself.
   useEffect(() => {
@@ -655,27 +735,44 @@ export function PinnedRunningApps({ preview: previewProp }: WidgetProps) {
         .finally(() => (pending = false));
     };
     load();
-    const timer = window.setInterval(load, 1500);
+    const timer = window.setInterval(load, settings?.ecoMode ? 4000 : 1500);
     const off = subscribe("apps:foreground", () => window.setTimeout(load, 60));
     return () => {
       alive = false;
       window.clearInterval(timer);
       off();
     };
-  }, [preview, reloadKey, slidAway]);
+  }, [preview, reloadKey, slidAway, settings?.ecoMode]);
 
   return (
-    <div className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
+    <div style={grid ? {flexDirection:"column", ["--lb-icon" as string]: Math.min(grid.cell-10,36)+"px"} : undefined} className={`flex shrink-0 items-center ${vertical ? "w-full flex-col" : "h-full"}`} title={error ?? undefined}>
       <div ref={stripRef} data-mag-group="apps" className={`flex items-center gap-[2px] ${vertical ? "w-full flex-col" : "h-full"}`}>
-        {shown.map((app, i) => (
-          <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={dragStyle(i, app.id)} />
-        ))}
-        {apps.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
+        {(["pinned", "running"] as const).map((kind) => {
+          const entries = kind === "pinned" ? pins : running;
+          if (!entries.length) return null;
+          const label = t(kind === "pinned" ? "organization.pinnedSection" : "organization.runningSection");
+          const section = (
+            <div role="group" aria-label={label} data-app-section={kind} style={grid ? {display:"grid",gridTemplateColumns:`repeat(${grid.cols},${grid.cell}px)`,gridAutoRows:grid.cell,gap:0,padding:0,border:0,background:"transparent"} : undefined} className={`lb-app-section is-${kind} ${vertical ? "is-vertical" : ""}`}>
+              {entries.map((app) => <AppButton key={app.id} app={app} onError={setError} onHoverStart={hoverStart} onHoverEnd={scheduleClose} onDismissPreview={dismissPreview} onChanged={reload} dropTarget={dropId === app.id} dropCount={drops[app.id] ?? 0} drag={handlers} dragStyle={drag?.section === kind ? dragStyle(entries.indexOf(app), app.id) : undefined} />)}
+            </div>
+          );
+          if (runningHost && split && kind === "running") return createPortal(section, runningHost, kind);
+          return <Fragment key={kind}>
+            {!split && pins.length > 0 && kind === "running" && <span role="separator" aria-orientation={vertical ? "horizontal" : "vertical"} aria-label={t("organization.pinsRunningDivider")} className={`lb-app-section-divider ${vertical ? "is-vertical" : ""}`} />}
+            {section}
+          </Fragment>;
+        })}
+        {!split && shown.length === 0 && <div className="whitespace-nowrap px-2 lb-muted">{t("apps.none")}</div>}
       </div>
+      {grid && pages>1 && <div className="flex h-8 items-center gap-3">
+        <button className="lb-icon-btn h-7 w-7" aria-label={t("common.previous")} disabled={!current} onClick={()=>setPage(current-1)}>‹</button>
+        <span>{current+1} / {pages}</span>
+        <button className="lb-icon-btn h-7 w-7" aria-label={t("common.next")} disabled={current+1===pages} onClick={()=>setPage(current+1)}>›</button>
+      </div>}
       {hover && hovered && (
         <WindowPreviewCard app={hovered} anchor={hover.rect} onPointerEnter={keepPreview} onPointerLeave={scheduleClose} onDone={dismissPreview} />
       )}
-      <div className="lb-apps-sep mx-[calc(var(--lb-gap)+2px)] h-[55%] w-px shrink-0" style={{ background: "var(--lb-track)" }} aria-hidden />
+      {!groupId && (!split || pins.length > 0) && <div className="lb-apps-sep mx-[calc(var(--lb-gap)+2px)] h-[55%] w-px shrink-0" style={{ background: "var(--lb-track)" }} aria-hidden />}
     </div>
   );
 }

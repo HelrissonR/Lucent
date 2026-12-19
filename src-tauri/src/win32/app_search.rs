@@ -452,12 +452,15 @@ fn reconcile() {
 /// in the background, then keep it live: shell notifications on both Start Menu `Programs` folders
 /// (interrupt level, ReadDirectoryChangesW underneath) and on the AppsFolder (Store / winget MSIX
 /// installs and removals), debounced 800 ms. `on_change` gets the new list only when it changed.
-pub fn start(snapshot: Vec<AppHit>, on_change: impl Fn(&[AppHit]) + Send + Sync + 'static) {
+pub fn seed(snapshot: Vec<AppHit>, on_change: impl Fn(&[AppHit]) + Send + Sync + 'static) {
     let _ = LISTENER.set(Box::new(on_change));
     if !snapshot.is_empty() {
         let seeded = snapshot.into_iter().map(|h| Entry::new(h.name, h.path, h.kind, h.folder)).collect();
         *INDEX.lock() = Some((Instant::now(), Arc::new(seeded)));
     }
+}
+
+pub fn start_watcher() {
     let _ = std::thread::Builder::new().name("lucent-app-watch".into()).spawn(|| {
         reconcile();
         watch_loop();
@@ -832,8 +835,17 @@ mod tests {
 mod control_panel_probe {
     use super::*;
 
-    /// Shell items with no `.lnk` (Control Panel) are indexed and found by their localized name.
     #[test]
+    fn control_panel_shell_item_is_searchable_by_localized_name() {
+        let path = format!("{APPS_FOLDER_PREFIX}Microsoft.Windows.ControlPanel");
+        let entries = vec![Entry::new("Painel de Controle".into(), path.clone(), AppKind::Packaged, None)];
+        let hits = rank(&entries, "painel de controle", MAX_RESULTS);
+        assert!(hits.iter().any(|hit| hit.path == path));
+    }
+
+    /// Desktop integration probe: Windows Server images may omit this AppsFolder item.
+    #[test]
+    #[ignore = "requires a desktop Windows image exposing Control Panel in AppsFolder"]
     fn control_panel_is_in_the_index() {
         let entries = build_index();
         let cp = entries.iter().find(|e| e.hit.path.eq_ignore_ascii_case(&format!("{APPS_FOLDER_PREFIX}Microsoft.Windows.ControlPanel")));

@@ -1,0 +1,12 @@
+# Real icon packs and profile-preserving update
+
+**Goal:** Replace recolored glyph variants with independent local artwork, remove only app section captions, adapt dock extent to content, reduce tray glyphs, and retain the currently active test profile.
+**Choices:** ColorfulOS (iOS theme, AGPL asset license); WhiteSur (macOS-style, GPL assets); Not OneUI Icons (MIT); MonoIcon's bundled Lawnicons masks (native HyperOS monochrome option, Apache-2.0). HyperOS stock collections without redistribution terms were investigated and excluded. Sources/commit/hash/license and per-pack coverage must be visible and reproducible. Existing style IDs and manual icon IDs remain compatible; missing artwork falls back to original icons with no fabricated background style. No APK installation/root/hooks, no new runtime permissions or icon requests.
+**Plan:**
+- [x] Vendor verified source artwork with manifest/licenses and tests proving different inner drawings, not wrapper color changes. Filter pickers by actual pack coverage, retain theme/category selection and saved IDs.
+- [x] Remove visual section caption/count only, retain surfaces/divider and accessible groups. Measure intrinsic content using ResizeObserver to grow/shrink until monitor limit, then scroll. Tray glyph 24→16 while retaining click area.
+- [x] Keep the active profile in place. Generic launcher supports a local profile pointer; local delivery points to the exact running test profile. No database/config is committed, uploaded, reset or overwritten; online read-only backup before delivery.
+- [ ] Run frontend checks/build, review, Windows tests/builds, verify local profile-preserving ZIP and update draft PR. Prior browser/executable denials remain respected; user performs native interaction testing.
+
+
+Verification: 16 frontend scripts and TypeScript/Vite passed locally. Review caught backend full-width mismatch; fixed canonical setting predicate and native relayout plus regression. Existing fullWidth stays stored; auto fit is the explicitly requested new behavior and full-width remains selectable. Online SQLite backup integrity passed. Launcher validation tests cover empty/relative/missing/quote-injection pointers without launching Lucent or touching the real profile. The four pack licenses/provenance/source archive travel with the build. Core app license remains separate. Native CI/artifact/hash results are tracked in PR #1.
