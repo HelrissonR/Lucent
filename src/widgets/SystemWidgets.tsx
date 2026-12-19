@@ -252,7 +252,7 @@ function ControlPanel() {
           return <span key={key} className="lc-card">
             <small>{["CPU","RAM","GPU"][i]}</small>
             <b className="block tabular-nums">{value == null ? "–" : formatPercent(value)}</b>
-            <Sparkline values={values} width={88+i} height={26} max={100} color={["var(--lb-accent)","#c491ff","#60eab4"][i]}/>
+            <Sparkline values={values} width={88+i} height={26} max={100} color={["var(--lb-accent)","var(--lb-purple)","var(--lb-green)"][i]}/>
           </span>;
         })}
       </span>

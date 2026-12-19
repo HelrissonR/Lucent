@@ -301,7 +301,7 @@ export function DockContainer() {
   // Snapshot mode (« Visible dans les captures ») has none for them (extra_loop): waiting for a frame left them on the
   // CSS fallback, without the shader and its bulge.
   const liveHere = !isExtraDock || ((settings?.glassAllMonitors ?? false) && !(settings?.captureVisible ?? false));
-  const solid = theme.usesGlassShader && liveHere ? undefined : theme.id === "beige" ? "#14253a" : theme.surface;
+  const solid = theme.usesGlassShader && liveHere ? undefined : theme.surface;
   const music = useAmbientColors(settings?.musicAmbiance ?? false);
   // Pure OLED Black and the app-icon themes: the shader keeps the bulge but paints the bar flat in theme.surface
   // (the icon's tile colour), with no tint, rim, glint or haze that would shift it.

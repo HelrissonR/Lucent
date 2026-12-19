@@ -44,8 +44,7 @@ function useThemeSync(): void {
   const settings = useSettings();
   useEffect(() => {
     if (settings) {
-      const accent = prefs.accent ? "AccentColor" : prefs.wallpaper && prefs.tint ? prefs.tint :
-        settings.accent === "#0A84FF" ? "#41dcf7" : settings.accent;
+      const accent = prefs.accent ? "AccentColor" : prefs.wallpaper && prefs.tint ? prefs.tint : settings.accent;
       applyTheme(dayTheme ?? settings.theme, settings.size, accent);
     }
     // « Mode économie »: CSS holds looping decorations still (index.css `html[data-eco]`).
